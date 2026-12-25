@@ -432,45 +432,25 @@ legend { margin-bottom: 10px; padding: 0; color: var(--titre); font-weight: 700;
 ::view-transition-old(rubrique-lead):only-child, ::view-transition-old(rubrique-musiciens):only-child, ::view-transition-old(rubrique-media):only-child { animation: sort 110ms ease-out both; }
 
 /* ---------- Dessins vivants ---------- */
-.vivant [class^='d-'] { transform-box: view-box; animation: 2.6s ease-in-out infinite alternate; }
-.vivant .d-souffle { animation-name: d-souffle; }
-.vivant .d-micro { transform-origin: 184px 270px; animation-name: d-balance; animation-duration: 1.5s; }
-.vivant .d-balance { transform-origin: 200px 220px; animation-name: d-balance; animation-duration: 1.3s; }
-.vivant .d-cordes { animation-name: d-cordes; animation-duration: 0.09s; }
-.vivant .d-touche1, .vivant .d-touche2, .vivant .d-touche3 { animation: d-touche 1.5s steps(1, end) infinite; }
-.vivant .d-touche2 { animation-delay: -0.5s; }
-.vivant .d-touche3 { animation-delay: -1s; }
-.vivant .d-baguetteg { transform-origin: 88px 70px; animation-name: d-baguetteg; animation-duration: 0.34s; }
-.vivant .d-baguetted { transform-origin: 312px 70px; animation-name: d-baguetted; animation-duration: 0.34s; animation-delay: -0.34s; }
-.vivant .d-grosse { transform-origin: 200px 284px; animation-name: d-grosse; animation-duration: 0.34s; }
-.vivant .d-cymbale { transform-box: fill-box; transform-origin: center; animation-name: d-cymbale; animation-duration: 0.5s; }
-.vivant .d-faisceau { animation-name: d-faisceau; animation-duration: 1.4s; }
-.vivant .d-ligne { transform-box: fill-box; transform-origin: left; animation: d-ligne 4.2s var(--courbe) infinite; }
-.vivant .d-ligne:nth-child(2) { animation-delay: 0.14s; }
-.vivant .d-ligne:nth-child(3) { animation-delay: 0.28s; }
-.vivant .d-flash { animation: d-flash 2.8s ease-out infinite; }
-.vivant .d-voyant { animation-name: d-voyant; animation-duration: 1.1s; }
-.vivant .d-niveau { transform-origin: 178px 169px; animation-name: d-niveau; animation-duration: 0.45s; }
-.vivant .d-camera { transform-origin: 200px 262px; animation-name: d-camera; animation-duration: 3s; }
-.vivant .d-note { animation-name: d-note; animation-duration: 1.5s; }
-.vivant g:nth-of-type(odd) > .d-note { animation-delay: -0.8s; }
-.vivant .d-coche { transform-origin: 196px 236px; animation: d-coche 3.4s var(--courbe) infinite; }
-@keyframes d-souffle { to { transform: translateY(-6px); } }
-@keyframes d-balance { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes d-cordes { from { transform: translateX(-0.8px); } to { transform: translateX(0.8px); } }
-@keyframes d-touche { 0% { opacity: 1; } 34%, 100% { opacity: 0; } }
-@keyframes d-baguetteg { from { transform: rotate(14deg); } to { transform: none; } }
-@keyframes d-baguetted { from { transform: rotate(-14deg); } to { transform: none; } }
-@keyframes d-grosse { from { transform: scale(0.92); } to { transform: scale(1.06); } }
+.vivant [class^='d-'] { transform-box: view-box; animation: 1.8s ease-in-out infinite alternate; }
+.vivant .d-grille { animation-name: d-pouls; }
+.vivant .d-cordes { animation-name: d-cordes; animation-duration: 0.11s; }
+.vivant .d-touche { animation-name: d-pouls; animation-duration: 0.9s; }
+.vivant .d-grosse { transform-origin: 200px 258px; animation-name: d-grosse; animation-duration: 0.6s; }
+.vivant .d-cymbale { transform-box: fill-box; transform-origin: center; animation-name: d-cymbale; animation-duration: 0.9s; }
+.vivant .d-faisceau { animation-name: d-faisceau; }
+.vivant .d-voyant { animation-name: d-pouls; animation-duration: 1.1s; }
+.vivant .d-objectif { transform-origin: 200px 220px; animation-name: d-objectif; }
+.vivant .d-niveau { transform-origin: 163px 195px; animation-name: d-niveau; animation-duration: 0.6s; }
+.vivant .d-coche { stroke-dasharray: 1; animation: d-coche 700ms var(--courbe) 200ms backwards; }
+@keyframes d-pouls { to { opacity: 0.4; } }
+@keyframes d-cordes { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+@keyframes d-grosse { from { transform: scale(0.85); } to { transform: scale(1.12); } }
 @keyframes d-cymbale { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @keyframes d-faisceau { from { opacity: 0.2; } to { opacity: 0.42; } }
-@keyframes d-ligne { 0%, 4% { transform: scaleX(0); } 16%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes d-flash { 0%, 62% { opacity: 0; } 66%, 78% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes d-voyant { from { opacity: 1; } to { opacity: 0.45; } }
-@keyframes d-niveau { from { transform: scaleY(0.6); } to { transform: scaleY(1.12); } }
-@keyframes d-camera { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
-@keyframes d-note { from { transform: translateY(5px); } to { transform: translateY(-9px); } }
-@keyframes d-coche { 0% { transform: scale(0); } 12%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes d-objectif { from { transform: scale(0.8); } to { transform: scale(1.12); } }
+@keyframes d-niveau { from { transform: scaleY(0.6); } to { transform: scaleY(1.15); } }
+@keyframes d-coche { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* Derrière un panneau ouvert, les dessins se reposent. */
 body:has(#feuille[open]) #ecran .vivant [class^='d-'] { animation-play-state: paused; }
 
