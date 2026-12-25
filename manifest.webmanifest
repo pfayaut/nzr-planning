@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "NZR Planning",
+  "short_name": "NZR Planning",
+  "description": "Le planning de la lead, des musiciens et de l’équipe média de l’Église du Nazaréen de Rémire-Montjoly.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef0f2",
+  "theme_color": "#eef0f2",
+  "icons": [
+    { "src": "images/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "images/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Choisir la lead", "short_name": "Lead", "url": "./#lead", "icons": [{ "src": "images/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Programmer les musiciens", "short_name": "Musiciens", "url": "./#musiciens", "icons": [{ "src": "images/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Programmer l’équipe média", "short_name": "Équipe média", "url": "./#media", "icons": [{ "src": "images/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Envoyer le planning", "short_name": "Envoyer", "url": "./#envoi", "icons": [{ "src": "images/icone-192.png", "sizes": "192x192" }] }
+  ]
+}
