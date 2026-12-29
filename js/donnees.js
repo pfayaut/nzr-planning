@@ -97,6 +97,9 @@ export const premierVide = (groupe, date, apres) => {
   return roles.slice(debut).find((r) => !nomPour(groupe, date, r.id));
 };
 export const affecter = (groupe, date, r, id) => {
+  // Une personne ne tient qu'un poste à la fois : elle quitte l'autre.
+  const ancien = id && dejaPris(id, date, r);
+  if (ancien) affecter(ancien.groupe, date, ancien.id, null);
   const a = { ...affectations(groupe, date) };
   if (id) a[r] = id;
   else delete a[r];
@@ -104,7 +107,7 @@ export const affecter = (groupe, date, r, id) => {
   else delete donnees.programmes[groupe][date];
   enregistrer();
 };
-/** Autre rôle déjà tenu ce jour-là, dans tous les groupes. */
+/** Autre poste déjà tenu ce jour-là, dans tous les groupes. */
 export const dejaPris = (id, date, sauf) =>
   ROLES.find((r) => r.id !== sauf && affectations(r.groupe, date)[r.id] === id);
 
@@ -117,4 +120,21 @@ export const datesProposees = (choisie) => {
   const dates = new Set([...prochainsJours([0, 1], 9), ...Object.keys(GROUPES).flatMap(datesProgrammees)]);
   if (choisie) dates.add(choisie);
   return [...dates].sort();
+};
+
+/* Équipe reçue par un lien : « Nom=role.role;Nom=role ». Tout reste après le # de l'adresse, donc jamais envoyé sur Internet. */
+export const lireEquipe = (texte) =>
+  texte
+    .split(';')
+    .map((ligne) => {
+      const [nom, roles = ''] = ligne.split('=');
+      return { nom: nom.trim().slice(0, 40), roles: roles.split('.').filter(role) };
+    })
+    .filter((p) => p.nom && p.roles.length);
+/** Ajoute les nouvelles personnes et complète les rôles de celles déjà connues, sans rien effacer. */
+export const ajouterEquipe = (liste) => {
+  for (const { nom, roles } of liste) {
+    const p = donnees.personnes.find((x) => ordre.compare(x.nom, nom) === 0);
+    enregistrerPersonne({ id: p?.id ?? '', nom: p?.nom ?? nom, roles: [...new Set([...(p?.roles ?? []), ...roles])] });
+  }
 };

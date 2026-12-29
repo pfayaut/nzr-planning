@@ -3,7 +3,7 @@ import * as F from './feuille.js';
 import { icone } from './icones.js';
 import { dessinRole, dessinCalendrier, dessinInstruments, sceneLead, sceneMusiciens, sceneMedia } from './dessins.js';
 import { courte, longue, majuscule, moisLong, morceaux, estDate, aujourdhui } from './dates.js';
-import { preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
+import { MODELES, preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
 import { surveillerMisesAJour, installation } from './installation.js';
 
 const ecran = document.querySelector('#ecran');
@@ -14,7 +14,7 @@ const t = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const vibrer = (ms) => navigator.vibrate?.(ms);
 const SCENES = { lead: sceneLead, musiciens: sceneMusiciens, media: sceneMedia };
 
-const etat = { ecran: 'accueil', groupe: 'musiciens', date: '', envoi: 'tous', mois: '' };
+const etat = { ecran: 'accueil', groupe: 'musiciens', date: '', envoi: 'tous', mois: '', modele: localStorage.getItem('nzr-modele') ?? 'tableau' };
 
 /* ---------- Messages ---------- */
 let minuterieMessage = 0;
@@ -213,7 +213,7 @@ const choisirDate = (date) => {
 let flux = null;
 
 const initiales = (nom) => {
-  const m = nom.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const m = nom.replace(/^(sr|fr|sœur|soeur|frère)\.?\s+/i, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return m.length ? (m[0][0] + (m.length > 1 ? m.at(-1)[0] : '')).toUpperCase() : '?';
 };
 const teteFeuille = (titre, sous = '') =>
@@ -224,7 +224,8 @@ const vueChoix = () => {
   const { groupe, date, role: rid, suite } = flux;
   const r = D.role(rid);
   const actuel = D.affectations(groupe, date)[rid];
-  const gens = D.personnesPour(rid);
+  // Les personnes libres ce jour-là d'abord.
+  const gens = D.personnesPour(rid).sort((a, b) => !!D.dejaPris(a.id, date, rid) - !!D.dejaPris(b.id, date, rid));
   const roles = D.rolesDe(groupe);
   const lead = groupe === 'musiciens' && D.nomPour('lead', date, 'lead');
   return `<div class="vue">
@@ -273,6 +274,8 @@ const roleSuivant = () => {
 };
 const prendre = (id) => {
   const { groupe, date, role: rid } = flux;
+  const ancien = D.dejaPris(id, date, rid);
+  if (ancien) dire(`${D.personne(id).nom} n’est plus ${ancien.deja.slice(5)} ce jour-là.`);
   D.affecter(groupe, date, rid, id);
   vibrer(12);
   majGroupe();
@@ -382,8 +385,9 @@ const envoi = () => `<main class="page envoi" data-rubrique="bleu">
 
 const majEnvoi = async (premier) => {
   const mois = moisDisponibles();
-  if (!mois.includes(etat.mois)) etat.mois = '';
-  const plan = preparerPlanning(etat.envoi, etat.mois);
+  if (!mois.includes(etat.mois) && (etat.mois !== 'tout' || mois.length < 2)) etat.mois = mois[0] ?? '';
+  if (!MODELES[etat.modele]) etat.modele = 'tableau';
+  const plan = preparerPlanning(etat.envoi, etat.mois === 'tout' ? '' : etat.mois, etat.modele);
   const corps = $('.envoi-corps', ecran);
   const barre = $('.barre', ecran);
   const choix = (action, valeur, actuel, texte) => `<button data-action="${action}" data-valeur="${valeur}" aria-pressed="${valeur === actuel}">${texte}</button>`;
@@ -396,10 +400,11 @@ const majEnvoi = async (premier) => {
   }
   corps.innerHTML = `
     <div class="bascule ${premier ? 'arrive' : ''}" role="group" aria-label="Pour qui">${choix('envoi-groupe', 'tous', etat.envoi, 'Tous')}${choix('envoi-groupe', 'musiciens', etat.envoi, 'Musiciens')}${choix('envoi-groupe', 'media', etat.envoi, 'Média')}</div>
-    ${mois.length > 1 ? `<div class="mois ${premier ? 'arrive' : ''}" role="group" aria-label="Quel mois">${choix('envoi-mois', '', etat.mois, 'Tout')}${mois.map((m) => choix('envoi-mois', m, etat.mois, majuscule(moisLong(m).split(' ')[0]))).join('')}</div>` : ''}
+    ${mois.length > 1 ? `<div class="mois ${premier ? 'arrive' : ''}" role="group" aria-label="Quel mois">${mois.map((m) => choix('envoi-mois', m, etat.mois, majuscule(moisLong(m).split(' ')[0]))).join('')}${choix('envoi-mois', 'tout', etat.mois, 'Tout')}</div>` : ''}
+    <div class="modele ${premier ? 'arrive' : ''}"><span id="nom-modele">Présentation</span><div class="bascule" role="group" aria-labelledby="nom-modele">${Object.entries(MODELES).map(([id, nom]) => choix('envoi-modele', id, etat.modele, nom)).join('')}</div></div>
     <div class="apercu" aria-label="Aperçu du planning"></div>`;
 
-  if (!plan.sections.length) {
+  if (!plan.mois.length) {
     pdf = null;
     $('.apercu', corps).innerHTML = `<div class="page-vide"><span class="feuille vivant">${dessinCalendrier()}</span><h3>Aucune date pour ce groupe</h3><p>Choisissez « Tous », ou revenez à l’accueil pour programmer.</p></div>`;
     barre.innerHTML = '';
@@ -491,6 +496,7 @@ const retour = () => {
 };
 addEventListener('popstate', () => {
   if (F.estOuverte()) F.fermer();
+  recevoirEquipe();
   afficher('retour');
 });
 
@@ -560,6 +566,19 @@ const ACTIONS = {
     majEnvoi();
     $(`[data-action="envoi-mois"][data-valeur="${etat.mois}"]`)?.focus({ preventScroll: true });
   },
+  'envoi-modele': (b) => {
+    etat.modele = b.dataset.valeur;
+    localStorage.setItem('nzr-modele', etat.modele);
+    majEnvoi();
+    $(`[data-action="envoi-modele"][data-valeur="${etat.modele}"]`)?.focus({ preventScroll: true });
+  },
+  'ajouter-equipe': () => {
+    D.ajouterEquipe(recue);
+    const n = recue.length;
+    F.fermer();
+    rafraichir();
+    dire(`${n} personnes sont dans votre équipe.`);
+  },
   'garder-pdf': async () => {
     const f = await obtenirPdf();
     if (!f) return;
@@ -618,6 +637,27 @@ document.addEventListener('click', (e) => {
   }
 });
 
+/* ---------- Équipe reçue par un lien ---------- */
+let recue = [];
+const recevoirEquipe = () => {
+  if (!location.hash.startsWith('#equipe=')) return false;
+  try {
+    recue = D.lireEquipe(decodeURIComponent(location.hash.slice(8)));
+  } catch {
+    recue = [];
+  }
+  history.replaceState(history.state, '', '#parametres');
+  setTimeout(() => {
+    if (!recue.length) return dire('Ce lien est incomplet. Copiez-le en entier, puis ouvrez-le de nouveau.', 'erreur');
+    F.ouvrir(`<div class="vue">
+      ${teteFeuille(`Ajouter ${recue.length} personnes&nbsp;?`, 'Les personnes déjà dans votre liste sont gardées.')}
+      <ul class="liste-recue">${recue.map((p) => `<li><strong>${t(p.nom)}</strong><span>${p.roles.map((r) => D.role(r).nom).join(' · ')}</span></li>`).join('')}</ul>
+      <button class="btn btn-principal btn-grand large" data-action="ajouter-equipe">${icone('user-plus')} Ajouter à l’équipe</button>
+    </div>`);
+  }, 350);
+  return true;
+};
+
 /* ---------- Démarrage ---------- */
 const memoire = sessionStorage.getItem('nzr-reprise');
 if (memoire) {
@@ -625,6 +665,7 @@ if (memoire) {
   const { groupe, date } = JSON.parse(memoire);
   Object.assign(etat, { groupe, date });
 }
+recevoirEquipe();
 lireAdresse();
 peindre();
 if (memoire) dire('L’application est à jour.');

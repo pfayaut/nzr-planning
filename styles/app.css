@@ -30,13 +30,14 @@ strong { font-weight: 700; }
 .btn { transition: background-color 150ms ease, transform 140ms var(--courbe); }
 .btn:active { transform: scale(0.97); }
 
-/* Carte bleu nuit en forme de feuille : la signature des illustrations de NZR Project. */
+/* Carte claire en forme de feuille : la forme vient de NZR Project, le dessin est au trait. */
 .feuille {
   position: relative;
   display: block;
   overflow: hidden;
   border-radius: 27% 12% 27% 12%;
-  background: linear-gradient(135deg, #2b628c, #17324d);
+  background: var(--accent-fond);
+  color: var(--accent);
 }
 .feuille svg { display: block; width: 100%; height: 100%; }
 .coche {
@@ -99,6 +100,7 @@ strong { font-weight: 700; }
 .tuile-ouvrir svg { transition: transform 200ms var(--courbe); }
 .tuile:active .tuile-ouvrir svg { transform: translateX(4px); }
 .tuile-scene { position: absolute; right: -8px; bottom: 0; width: 62%; height: 100%; }
+.tuile-scene, .bandeau-scene { color: #fff; }
 .tuile-scene svg { width: 100%; height: 100%; display: block; }
 [data-groupe='lead'] { view-transition-name: rubrique-lead; }
 [data-groupe='musiciens'] { view-transition-name: rubrique-musiciens; }
@@ -211,7 +213,7 @@ strong { font-weight: 700; }
 }
 .carte-role:active { transform: scale(0.97); }
 .carte-role .feuille { width: 100%; aspect-ratio: 1 / 0.7; border-radius: 42px 17px 42px 17px; }
-.carte-role .feuille > svg { opacity: 0.42; transition: opacity 340ms ease; }
+.carte-role .feuille > svg { opacity: 0.5; transition: opacity 340ms ease; }
 .carte-role.pris .feuille > svg { opacity: 1; }
 .carte-role-texte { display: grid; gap: 2px; padding: 0 5px; }
 .role-nom { color: var(--secondaire); font-size: 13.5px; }
@@ -243,7 +245,7 @@ strong { font-weight: 700; }
   transition: transform 140ms var(--courbe);
 }
 .rappel-lead:active { transform: scale(0.98); }
-.rappel-lead .feuille { flex: none; width: 48px; height: 46px; }
+.rappel-lead .feuille { background: var(--carte); flex: none; width: 48px; height: 46px; }
 .rappel-lead .role-nom { display: block; color: var(--texte); }
 .rappel-lead strong { font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
 .rappel-lead > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -303,7 +305,7 @@ strong { font-weight: 700; }
 .poignee { flex: none; display: grid; place-items: center; height: 26px; touch-action: none; cursor: grab; }
 .poignee span { width: 44px; height: 5px; border-radius: 9px; background: var(--filet-2); }
 .zone { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
-.vue { display: grid; gap: 16px; padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); }
+.vue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); }
 .tete-feuille { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; touch-action: none; }
 .tete-feuille h2 { font-size: 27px; outline: none; }
 .tete-feuille .secondaire { margin-top: 5px; font-size: 15px; }
@@ -433,21 +435,19 @@ legend { margin-bottom: 10px; padding: 0; color: var(--titre); font-weight: 700;
 
 /* ---------- Dessins vivants ---------- */
 .vivant [class^='d-'] { transform-box: view-box; animation: 1.8s ease-in-out infinite alternate; }
-.vivant .d-grille { animation-name: d-pouls; }
+.vivant .d-pouls { animation-name: d-pouls; animation-duration: 1.1s; }
 .vivant .d-cordes { animation-name: d-cordes; animation-duration: 0.11s; }
-.vivant .d-touche { animation-name: d-pouls; animation-duration: 0.9s; }
-.vivant .d-grosse { transform-origin: 200px 258px; animation-name: d-grosse; animation-duration: 0.6s; }
+.vivant .d-grosse { transform-origin: 200px 262px; animation-name: d-grosse; animation-duration: 0.6s; }
 .vivant .d-cymbale { transform-box: fill-box; transform-origin: center; animation-name: d-cymbale; animation-duration: 0.9s; }
 .vivant .d-faisceau { animation-name: d-faisceau; }
-.vivant .d-voyant { animation-name: d-pouls; animation-duration: 1.1s; }
 .vivant .d-objectif { transform-origin: 200px 220px; animation-name: d-objectif; }
-.vivant .d-niveau { transform-origin: 163px 195px; animation-name: d-niveau; animation-duration: 0.6s; }
+.vivant .d-niveau { transform-origin: 144px 187px; animation-name: d-niveau; animation-duration: 0.6s; }
 .vivant .d-coche { stroke-dasharray: 1; animation: d-coche 700ms var(--courbe) 200ms backwards; }
 @keyframes d-pouls { to { opacity: 0.4; } }
 @keyframes d-cordes { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
 @keyframes d-grosse { from { transform: scale(0.85); } to { transform: scale(1.12); } }
 @keyframes d-cymbale { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes d-faisceau { from { opacity: 0.2; } to { opacity: 0.42; } }
+@keyframes d-faisceau { from { opacity: 0.35; } to { opacity: 1; } }
 @keyframes d-objectif { from { transform: scale(0.8); } to { transform: scale(1.12); } }
 @keyframes d-niveau { from { transform: scaleY(0.6); } to { transform: scaleY(1.15); } }
 @keyframes d-coche { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -464,3 +464,11 @@ body:has(#feuille[open]) #ecran .vivant [class^='d-'] { animation-play-state: pa
 @media (max-height: 800px) { .accueil .tuile .tuile-ouvrir { display: none; } }
 /* Petit téléphone : le titre tient sur une ligne et le bouton du bas reste visible. */
 @media (max-height: 700px) { .accueil h1 { font-size: clamp(21px, 6.4vw, 26px); white-space: nowrap; } }
+
+/* Envoyer : choix du modèle. */
+.modele { display: grid; gap: 7px; }
+.modele > span { color: var(--secondaire); font-size: 14px; font-weight: 700; }
+.liste-recue { display: grid; gap: 2px; max-height: 38dvh; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; list-style: none; }
+.liste-recue li { padding: 8px 0; border-top: 1px solid var(--filet); }
+.liste-recue strong { display: block; color: var(--titre); }
+.liste-recue span { color: var(--secondaire); font-size: 14px; }

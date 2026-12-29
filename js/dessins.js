@@ -1,89 +1,65 @@
-// Illustrations de NZR Planning : silhouettes géométriques en deux tons, une seule touche de couleur.
-// Carré de 400 sur 400. Les classes « d-… » s'animent (styles/app.css) dans une zone « vivant ».
+// Illustrations de NZR Planning : dessins au trait, une seule couleur (celle du texte autour).
+// Carré de 400 sur 400. Trait principal, puis traits fins pour les détails (classe « f »).
+// Les classes « d-… » s'animent (styles/app.css) dans une zone « vivant ».
 
-const CLAIR = '#fbf8f1';
-const NUIT = '#17324d';
-const VOILE = 'fill="#fff" opacity=".34"';
-const FIL = 'fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"';
-/* La touche de couleur des cartes bleu nuit, selon le groupe. */
-const TOUCHE = { lead: '#62c4b4', musiciens: '#b79ad0', media: '#f89626' };
+const lignes = (ys, x1, x2) => ys.map((y) => `M${x1} ${y}H${x2}`).join('');
 
-const CAISSE = 'M0-22C-32-22-64-14-64 24-64 50-50 56-50 74-50 92-86 100-86 142-86 184-46 196 0 196 46 196 86 184 86 142 86 100 50 92 50 74 50 56 64 50 64 24 64-14 32-22 0-22Z';
-const CORPS_BASSE = 'M-16 36C-28 40-36 28-40 2-44-20-76-18-78 14-80 48-58 58-58 82-58 104-86 114-86 150-86 186-46 198-2 198 44 198 82 184 82 146 82 112 58 102 58 82 58 62 74 54 70 32 66 10 46 12 38 28 32 40 24 40 16 36Z';
+const lead = () => `<g transform="rotate(40 200 200)">
+  <rect x="146" y="36" width="108" height="128" rx="54"/><rect x="150" y="170" width="100" height="20" rx="10"/>
+  <path d="M166 190l14 150a20 20 0 0 0 40 0l14-150"/>
+  <g class="f"><path class="d-pouls" d="M200 38v124M174 46q-13 54 0 108M226 46q13 54 0 108${lignes([82], 153, 247)}${lignes([104], 148, 252)}${lignes([126], 156, 244)}"/><rect x="191" y="216" width="18" height="38" rx="9"/><path d="M200 222v10M186 320h28"/></g></g>`;
 
-/* Micro */
-const lead = (c) => `<g transform="rotate(40 200 200)">
-  <path d="M168 190h64l-14 150a18 18 0 0 1-36 0z" ${VOILE}/>
-  <rect x="146" y="40" width="108" height="126" rx="54" fill="${CLAIR}"/>
-  <path class="d-grille" d="M168 82h64M160 103h80M168 124h64" stroke="${NUIT}" stroke-width="6" stroke-linecap="round" opacity=".85"/>
-  <rect x="150" y="176" width="100" height="16" rx="8" fill="${c}"/></g>`;
+const guitare = () => `<g transform="translate(182 212) rotate(40) scale(.88)">
+  <path d="M-12-21C-40-20-64-10-64 24-64 50-50 56-50 74-50 92-86 100-86 142-86 184-46 196 0 196 46 196 86 184 86 142 86 100 50 92 50 74 50 56 64 50 64 24 64-10 40-20 12-21"/>
+  <circle cx="0" cy="64" r="32"/><path d="M-12 34V-160M12 34V-160M-12-160l-9-12v-46q21-9 42 0v46l-9 12z"/><rect x="-36" y="138" width="72" height="16" rx="7"/>
+  <g class="f"><circle cx="0" cy="64" r="22"/><path d="${lignes([-134, -108, -82, -56, -30, -4, 18], -12, 12)}M-21-206h-13M-21-190h-13M-21-174h-13M21-206h13M21-190h13M21-174h13M34 104q24 12 30 36"/><path class="d-cordes" d="M-7 96v42M0 96v42M7 96v42"/></g></g>`;
 
-/* Guitare */
-const guitare = (c) => `<g transform="translate(182 212) rotate(40) scale(.88)">
-  <rect x="-10" y="-168" width="20" height="150" ${VOILE}/><rect x="-19" y="-218" width="38" height="54" rx="10" fill="${CLAIR}"/>
-  <path d="${CAISSE}" fill="${CLAIR}"/><circle cx="0" cy="56" r="27" fill="${NUIT}"/><rect x="-32" y="138" width="64" height="10" rx="5" fill="${NUIT}"/>
-  <path class="d-cordes" d="M-9 40V142M0 40V142M9 40V142" stroke="${c}" stroke-width="4"/></g>`;
+const piano = () => `
+  <rect x="44" y="104" width="312" height="192" rx="22"/><path d="M68 284V176H332V284Z"/>
+  <path d="M92 176v60h18v-60M125 176v60h18v-60M191 176v60h18v-60M224 176v60h18v-60M257 176v60h18v-60"/>
+  <g class="f"><path d="M101 236v48M134 236v48M167 176v108M200 236v48M233 236v48M266 236v48M299 176v108"/><rect x="152" y="124" width="96" height="30" rx="7"/><path class="d-pouls" d="M164 139h44"/><circle cx="80" cy="139" r="9"/><circle cx="112" cy="139" r="9"/><circle cx="288" cy="139" r="9"/><circle cx="320" cy="139" r="9"/></g>`;
 
-/* Clavier */
-const piano = (c) => `
-  <rect x="62" y="112" width="276" height="176" rx="22" fill="${CLAIR}"/>
-  <path class="d-touche" d="M180 112h39v176h-39z" fill="${c}"/>
-  <path d="M101.4 200v88M140.8 112v176M180.2 200v88M219.6 200v88M259 112v176M298.4 200v88" stroke="${NUIT}" stroke-width="4" opacity=".28"/>
-  <path d="M88 112h27v88a6 6 0 0 1-6 6H94a6 6 0 0 1-6-6zM167 112h27v88a6 6 0 0 1-6 6h-15a6 6 0 0 1-6-6zM206 112h27v88a6 6 0 0 1-6 6h-15a6 6 0 0 1-6-6zM285 112h27v88a6 6 0 0 1-6 6h-15a6 6 0 0 1-6-6z" fill="${NUIT}"/>`;
+const basse = () => `<g transform="translate(216 214) rotate(-40) scale(.84)">
+  <path d="M-12 37C-28 40-36 28-40 2-44-20-76-18-78 14-80 48-58 58-58 82-58 104-86 114-86 150-86 186-46 198-2 198 44 198 82 184 82 146 82 112 58 102 58 82 58 62 74 54 70 32 66 10 46 12 38 28 32 40 24 40 12 37"/>
+  <path d="M-12 68V-188M12 68V-188M-12 68H12M-12-188l-9-10v-40q24-14 40 6 6 22-7 44z"/><rect x="-30" y="84" width="60" height="15" rx="6"/><rect x="-30" y="114" width="60" height="15" rx="6"/>
+  <g class="f"><path d="${lignes([-160, -132, -104, -76, -48, -20, 8, 34, 54], -12, 12)}M-21-234h-13M-21-220h-13M-21-206h-13M-21-248h-13"/><rect x="-24" y="160" width="48" height="16" rx="5"/><circle cx="54" cy="136" r="7"/><circle cx="50" cy="162" r="7"/><path class="d-cordes" d="M-9 129v31M-3 129v31M3 129v31M9 129v31"/></g></g>`;
 
-/* Basse */
-const basse = (c) => `<g transform="translate(216 214) rotate(-40) scale(.84)">
-  <rect x="-10" y="-190" width="20" height="230" ${VOILE}/><path d="M-19-240h28a10 10 0 0 1 10 10v44h-38z" fill="${CLAIR}"/>
-  <path d="${CORPS_BASSE}" fill="${CLAIR}"/><rect x="-30" y="84" width="60" height="13" rx="6" fill="${NUIT}"/><rect x="-30" y="120" width="60" height="13" rx="6" fill="${NUIT}"/>
-  <path class="d-cordes" d="M-7 52V164M7 52V164" stroke="${c}" stroke-width="5"/></g>`;
+const batterie = () => `
+  <circle cx="200" cy="262" r="84"/><rect x="112" y="122" width="78" height="54" rx="10"/><rect x="210" y="122" width="78" height="54" rx="10"/>
+  <g class="d-cymbale"><path d="M32 114q44-18 88 0z"/></g><g class="d-cymbale"><path d="M280 114q44-18 88 0z"/></g><path d="M76 116V340M324 116V340"/>
+  <g class="f"><circle cx="200" cy="262" r="70"/><circle class="d-grosse" cx="200" cy="262" r="24"/><path d="M112 138h78M210 138h78M76 318l-24 24M76 318l24 24M324 318l-24 24M324 318l24 24M200 144v34M190 144h20M138 320l-18 24M262 320l18 24M134 148v14M168 148v14M232 148v14M266 148v14M76 105v-9M324 105v-9"/></g>`;
 
-/* Batterie */
-const batterie = (c) => `
-  <path d="M84 126v212M316 126v212" ${FIL}/>
-  <rect x="112" y="134" width="80" height="62" rx="14" ${VOILE}/><rect x="208" y="134" width="80" height="62" rx="14" ${VOILE}/>
-  <g class="d-cymbale"><rect x="38" y="116" width="92" height="12" rx="6" fill="${CLAIR}"/></g><g class="d-cymbale"><rect x="270" y="116" width="92" height="12" rx="6" fill="${CLAIR}"/></g>
-  <circle cx="200" cy="258" r="86" fill="${CLAIR}"/><circle cx="200" cy="258" r="66" fill="${NUIT}"/><circle class="d-grosse" cx="200" cy="258" r="24" fill="${c}"/>`;
+const projecteur = () => `
+  <rect x="46" y="172" width="142" height="104" rx="20"/><circle cx="142" cy="224" r="28"/><path d="M332 84V332M320 84h24M320 332h24M72 276v12M160 276v12"/>
+  <g class="f"><circle class="d-pouls" cx="142" cy="224" r="15"/><path d="M68 204h28M68 218h28M68 232h28M68 246h28M112 188h14"/><path class="d-faisceau" d="M200 208L318 108M200 224H318M200 240L318 308" stroke-dasharray="2 13"/></g>`;
 
-/* Projecteur et son faisceau */
-const projecteur = (c) => `
-  <path class="d-faisceau" d="M176 214L326 96v220L176 238z" ${VOILE}/><path d="M330 88v236" stroke="${CLAIR}" stroke-width="12" stroke-linecap="round"/>
-  <rect x="54" y="176" width="134" height="100" rx="22" fill="${CLAIR}"/><circle cx="146" cy="226" r="25" fill="${NUIT}"/><circle class="d-voyant" cx="146" cy="226" r="11" fill="${c}"/>
-  <path d="M78 212h22M78 230h22" stroke="${NUIT}" stroke-width="6" stroke-linecap="round" opacity=".5"/>`;
+const photo = () => `
+  <path d="M92 130h50l14-26a16 16 0 0 1 14-8h60a16 16 0 0 1 14 8l14 26h50a30 30 0 0 1 30 30v120a30 30 0 0 1-30 30H92a30 30 0 0 1-30-30V160a30 30 0 0 1 30-30z"/><circle cx="200" cy="220" r="66"/>
+  <g class="f"><circle cx="200" cy="220" r="52"/><circle class="d-objectif" cx="200" cy="220" r="28"/><path d="M186 208a18 18 0 0 1 14-7M62 176h88M250 176h88M62 268h92M246 268h92M176 112h48"/><rect x="284" y="144" width="32" height="16" rx="5"/><path d="M84 130v-10h34v10"/></g>`;
 
-/* Appareil photo */
-const photo = (c) => `
-  <path d="M148 138l12-28a16 16 0 0 1 15-10h50a16 16 0 0 1 15 10l12 28z" ${VOILE}/>
-  <rect x="62" y="130" width="276" height="180" rx="32" fill="${CLAIR}"/>
-  <circle cx="200" cy="220" r="64" fill="${NUIT}"/><circle class="d-objectif" cx="200" cy="220" r="40" fill="none" stroke="${c}" stroke-width="9"/><circle cx="296" cy="168" r="9" fill="${NUIT}"/>`;
-
-/* Caméra du live */
-const live = (c) => `
-  <path d="M184 270v84M184 270l-62 84M184 270l62 84" ${FIL}/>
-  <path d="M268 176l66-38a8 8 0 0 1 12 7v106a8 8 0 0 1-12 7l-66-38z" ${VOILE}/>
-  <rect x="60" y="120" width="216" height="150" rx="32" fill="${CLAIR}"/>
-  <path class="d-niveau" d="M124 184v22M150 170v50M176 178v34M202 164v62" stroke="${NUIT}" stroke-width="10" stroke-linecap="round"/><circle class="d-voyant" cx="244" cy="152" r="10" fill="${c}"/>`;
+const live = () => `
+  <rect x="56" y="122" width="216" height="146" rx="26"/><path d="M272 178l58-36a9 9 0 0 1 14 7v92a9 9 0 0 1-14 7l-58-36M106 122v-16a12 12 0 0 1 12-12h88a12 12 0 0 1 12 12v16"/><path d="M144 268v14h42v-14M165 282v70M152 282l-42 70M178 282l42 70"/>
+  <g class="f"><rect x="82" y="146" width="122" height="82" rx="10"/><path class="d-niveau" d="M108 180v14M126 170v34M144 176v22M162 164v46M180 178v18"/><circle class="d-pouls" cx="238" cy="154" r="9"/><path d="M226 184h24M226 200h24M226 216h24M82 248h60M318 162v66"/></g>`;
 
 const OBJETS = { lead, guitare, piano, basse, batterie, projecteur, photo, live };
-const GROUPE = { lead: 'lead', projecteur: 'media', photo: 'media', live: 'media' };
 
-const svg = (corps, vue = '0 0 400 400', plus = '') =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vue}" aria-hidden="true" ${plus}>${corps}</svg>`;
+/** `poids` épaissit le trait quand le dessin est tout petit, comme dans le PDF. */
+const svg = (corps, vue = '0 0 400 400', { poids = 1, couleur = 'currentColor', plus = '' } = {}) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vue}" aria-hidden="true" ${plus}><g fill="none" stroke="${couleur}" stroke-width="${7 * poids}" stroke-linecap="round" stroke-linejoin="round">${corps.replaceAll('class="f"', `stroke-width="${4 * poids}"`)}</g></svg>`;
 
-/** Un objet seul, à poser sur une carte bleu nuit (classe « feuille »). */
-export const dessinRole = (role, vue) => svg(OBJETS[role](TOUCHE[GROUPE[role] ?? 'musiciens']), vue);
+/** Un objet seul. */
+export const dessinRole = (role, vue, options) => svg(OBJETS[role](), vue, options);
 
-/* Sur les tuiles : un seul objet, en grand, qui sort du cadre. */
-const scene = (objet, couleur, x, y, k) =>
-  svg(`<g transform="translate(${x} ${y}) scale(${k})">${objet(couleur)}</g>`, '0 0 520 380', 'preserveAspectRatio="xMaxYMid meet"');
-export const sceneLead = () => scene(lead, '#0b3e3b', 130, 0, 1.12);
-export const sceneMusiciens = () => scene(guitare, '#b79ad0', 110, -8, 1.14);
-export const sceneMedia = () => scene(photo, '#f89626', 128, -14, 1.04);
+/* Sur les tuiles : un seul objet, en grand. */
+const scene = (objet, x, y, k) => svg(`<g transform="translate(${x} ${y}) scale(${k})">${objet()}</g>`, '0 0 520 380', { plus: 'preserveAspectRatio="xMaxYMid meet"', poids: 0.85 });
+export const sceneLead = () => scene(lead, 118, -8, 1.06);
+export const sceneMusiciens = () => scene(guitare, 110, -22, 1.06);
+export const sceneMedia = () => scene(photo, 128, -14, 1.0);
 
 /** Calendrier : page Envoyer et pages vides. */
 export const dessinCalendrier = () =>
-  svg(`<path d="M146 74v44M254 74v44" ${FIL.replace('width="7"', 'width="14"')}/>
-    <rect x="82" y="98" width="236" height="222" rx="32" fill="${CLAIR}"/><path d="M82 156h236" stroke="${NUIT}" stroke-width="6" opacity=".25"/>
-    <path class="d-coche" d="M156 240l32 32 60-66" pathLength="1" fill="none" stroke="#2f7f58" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`);
+  svg(`<rect x="78" y="96" width="244" height="226" rx="28"/><path d="M78 156h244M142 74v42M258 74v42"/><path class="d-coche" d="M158 242l30 30 56-62" pathLength="1"/>
+    <g class="f"><path d="M106 184h12M106 214h12M106 244h12M106 274h12M282 184h12M282 214h12M282 244h12M282 274h12M150 184h12M194 184h12M238 184h12"/></g>`);
 
 /** Premier pas et liste vide. */
 export const dessinInstruments = () => dessinRole('guitare');
