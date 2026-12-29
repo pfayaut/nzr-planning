@@ -20,9 +20,17 @@ const bouger = (y, duree) => {
 
 export const estOuverte = () => dlg.open && !enFermeture;
 
+const finir = () => {
+  const f = apresFermeture;
+  apresFermeture = null;
+  f?.();
+};
+
 export const ouvrir = (html, { rubrique = 'violet', enFermant } = {}) => {
   clearTimeout(minuterie);
   enFermeture = false;
+  // Rouvert avant la fin de la fermeture : on termine d'abord le panneau d'avant.
+  finir();
   apresFermeture = enFermant ?? null;
   dlg.dataset.rubrique = rubrique;
   zone.innerHTML = html;
@@ -65,12 +73,11 @@ dlg.addEventListener('cancel', (e) => {
   fermer();
 });
 dlg.addEventListener('close', () => {
+  if (dlg.open) return;
   clearTimeout(minuterie);
   enFermeture = false;
   zone.innerHTML = '';
-  const f = apresFermeture;
-  apresFermeture = null;
-  f?.();
+  finir();
 });
 
 /* Le geste : la position suit le doigt, puis la feuille finit sa course toute seule. */

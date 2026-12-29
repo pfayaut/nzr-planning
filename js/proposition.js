@@ -5,7 +5,7 @@ import * as D from './donnees.js';
 const signature = (plan) => JSON.stringify(plan);
 
 /** Combien de fois chacun a déjà servi avec chaque lead. */
-const habitudes = (groupe) => {
+export const habitudes = (groupe) => {
   const h = {};
   if (groupe !== 'musiciens') return h;
   for (const [date, a] of Object.entries(D.programme('musiciens'))) {

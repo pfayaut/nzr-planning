@@ -54,12 +54,6 @@ const svg = (corps, vue = '0 0 400 400', { poids = 1, couleur = 'currentColor', 
 /** Un objet seul. */
 export const dessinRole = (role, vue, options) => svg(OBJETS[role](), vue, options);
 
-/* Sur les tuiles : un seul objet, en grand. */
-const scene = (objet, x, y, k) => svg(`<g transform="translate(${x} ${y}) scale(${k})">${objet()}</g>`, '0 0 520 380', { plus: 'preserveAspectRatio="xMaxYMid meet"', poids: 0.85 });
-export const sceneLead = () => scene(lead, 118, -8, 1.06);
-export const sceneMusiciens = () => scene(guitare, 110, -22, 1.06);
-export const sceneMedia = () => scene(photo, 128, -14, 1.0);
-
 /** Calendrier : page Envoyer et pages vides. */
 export const dessinCalendrier = () =>
   svg(`<rect x="78" y="96" width="244" height="226" rx="28"/><path d="M78 156h244M142 74v42M258 74v42"/><path class="d-coche" d="M158 242l30 30 56-62" pathLength="1"/>

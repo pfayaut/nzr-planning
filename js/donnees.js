@@ -150,6 +150,15 @@ export const garderProposition = (groupe, plan) => {
   enregistrer();
 };
 
+/* Annuler : on garde une copie des programmes et des absences, puis on la remet. */
+export const copie = () => JSON.stringify({ programmes: donnees.programmes, absences: Object.fromEntries(donnees.personnes.map((p) => [p.id, p.absences])) });
+export const remettre = (c) => {
+  const { programmes, absences } = JSON.parse(c);
+  donnees.programmes = programmes;
+  for (const p of donnees.personnes) p.absences = absences[p.id] ?? p.absences;
+  enregistrer();
+};
+
 /* Équipe reçue par un lien : « Nom=role.role;Nom=role ». Tout reste après le # de l'adresse, donc jamais envoyé sur Internet. */
 export const lireEquipe = (texte) =>
   texte
