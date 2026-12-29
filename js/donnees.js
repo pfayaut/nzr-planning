@@ -1,5 +1,5 @@
 // Tout reste dans le téléphone : personnes et programmations.
-import { aujourdhui, estDate, prochainsJours } from './dates.js';
+import { aujourdhui, estDate, joursDuMois, prochainsJours } from './dates.js';
 
 export const GROUPES = {
   lead: { nom: 'Lead', rubrique: 'turquoise' },
@@ -29,7 +29,7 @@ const charger = () => {
     const lu = JSON.parse(localStorage.getItem(CLE));
     if (!lu) return d;
     for (const p of lu.personnes ?? []) {
-      if (p?.id && typeof p.nom === 'string') d.personnes.push({ id: String(p.id), nom: p.nom, roles: (p.roles ?? []).filter(role) });
+      if (p?.id && typeof p.nom === 'string') d.personnes.push({ id: String(p.id), nom: p.nom, roles: (p.roles ?? []).filter(role), absences: (p.absences ?? []).filter(estDate) });
     }
     for (const g of Object.keys(GROUPES)) {
       for (const [date, a] of Object.entries(lu.programmes?.[g] ?? {})) if (estDate(date) && a) d.programmes[g][date] = a;
@@ -64,7 +64,7 @@ export const enregistrerPersonne = ({ id, nom, roles }) => {
   if (p) Object.assign(p, { nom, roles });
   else {
     id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    donnees.personnes.push({ id, nom, roles });
+    donnees.personnes.push({ id, nom, roles, absences: [] });
   }
   enregistrer();
   return id;
@@ -87,7 +87,24 @@ export const supprimerPersonne = (id) => {
   enregistrer();
 };
 
+/* Absences */
+export const absent = (id, date) => !!personne(id)?.absences.includes(date);
+export const absencesDe = (id) => personne(id).absences.filter((d) => d >= aujourdhui()).sort();
+export const noterAbsence = (id, date, oui) => {
+  const p = personne(id);
+  p.absences = p.absences.filter((d) => d !== date);
+  if (oui) p.absences.push(date);
+  enregistrer();
+};
+
 /* Programmations */
+export const programme = (groupe) => donnees.programmes[groupe];
+/** Nombre de dates où la personne sert dans le mois, tous groupes confondus. */
+export const tours = (id, mois) => {
+  const dates = new Set();
+  for (const g of Object.keys(GROUPES)) for (const [d, a] of Object.entries(donnees.programmes[g])) if (d.startsWith(mois) && Object.values(a).includes(id)) dates.add(d);
+  return dates.size;
+};
 export const affectations = (groupe, date) => donnees.programmes[groupe][date] ?? {};
 export const nomPour = (groupe, date, r) => personne(affectations(groupe, date)[r])?.nom ?? '';
 export const remplis = (groupe, date) => rolesDe(groupe).filter((r) => nomPour(groupe, date, r.id)).length;
@@ -120,6 +137,17 @@ export const datesProposees = (choisie) => {
   const dates = new Set([...prochainsJours([0, 1], 9), ...Object.keys(GROUPES).flatMap(datesProgrammees)]);
   if (choisie) dates.add(choisie);
   return [...dates].sort();
+};
+
+export const datesDuMois = (mois) =>
+  [...new Set([...joursDuMois([0, 1], mois), ...Object.keys(GROUPES).flatMap(datesProgrammees).filter((d) => d.startsWith(mois))])].sort();
+/** Enregistre une proposition acceptée. */
+export const garderProposition = (groupe, plan) => {
+  for (const [date, a] of Object.entries(plan)) {
+    delete donnees.programmes[groupe][date];
+    for (const [r, id] of Object.entries(a)) if (id) affecter(groupe, date, r, id);
+  }
+  enregistrer();
 };
 
 /* Équipe reçue par un lien : « Nom=role.role;Nom=role ». Tout reste après le # de l'adresse, donc jamais envoyé sur Internet. */

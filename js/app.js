@@ -4,6 +4,7 @@ import { icone } from './icones.js';
 import { dessinRole, dessinCalendrier, dessinInstruments, sceneLead, sceneMusiciens, sceneMedia } from './dessins.js';
 import { courte, longue, majuscule, moisLong, morceaux, estDate, aujourdhui } from './dates.js';
 import { PLANNINGS, preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
+import { proposer } from './proposition.js';
 import { surveillerMisesAJour, installation } from './installation.js';
 
 const ecran = document.querySelector('#ecran');
@@ -110,6 +111,7 @@ const pageGroupe = () => {
   return `<main class="page groupe" data-rubrique="${rubrique}">
     ${bandeau(nom, rubrique, SCENES[groupe](), groupe)}
     <nav class="dates arrive" aria-label="Choisir une date"></nav>
+    <div class="ligne-mois arrive" style="--i:1"></div>
     <div class="jour arrive" style="--i:1">
       <div><h3 class="jour-nom"></h3><p class="etat jour-etat"></p></div>
       <label class="btn btn-secondaire autre-date">${icone('calendar-plus')} Autre date<input type="date" data-champ="autre-date" aria-label="Choisir une autre date" min="${aujourdhui()}" /></label>
@@ -156,6 +158,14 @@ const majGroupe = (sens = 0) => {
   curseur.style.transform = `translateX(${choisi.offsetLeft}px)`;
   nav.scrollTo({ left: choisi.offsetLeft - (nav.clientWidth - choisi.offsetWidth) / 2, behavior: sens && !calme.matches ? 'smooth' : 'instant' });
 
+  const mois = date.slice(0, 7);
+  const duMois = D.datesDuMois(mois);
+  const pretes = duMois.filter((d) => D.remplis(groupe, d) === total).length;
+  const nomMois = moisLong(mois).split(' ')[0];
+  $('.ligne-mois', ecran).innerHTML = `<p><strong>${majuscule(nomMois)}</strong><span>${pretes === duMois.length ? 'Tout est prêt' : `${pretes} sur ${duMois.length} ${pretes > 1 ? 'prêtes' : 'prête'}`}</span></p>${
+    groupe === 'lead' ? '' : `<button class="btn btn-secondaire" data-action="proposer-mois">${icone('calendar-check')} Proposer le mois</button>`
+  }`;
+
   $('.jour-nom', ecran).textContent = majuscule(longue(date));
   const e = $('.jour-etat', ecran);
   e.textContent = n === total ? (total > 1 ? 'Équipe complète' : 'C’est choisi') : n ? `${n} sur ${total}` : 'Personne pour l’instant';
@@ -187,20 +197,26 @@ const majGroupe = (sens = 0) => {
 
   const b = $('[data-action="principal"]', ecran);
   const suivante = D.datesProposees(date).find((d) => d > date && D.remplis(groupe, d) < total);
-  // Une fois la lead choisie, on passe aux musiciens de la même date.
-  const musiciens = groupe === 'lead' && D.premierVide('musiciens', date);
+  // Les leads du mois d'abord, à la suite ; puis les musiciens.
+  const leadSuivante = groupe === 'lead' && n === total && sansLead(date);
+  const musiciens = groupe === 'lead' && duMois.some((d) => D.nomPour('lead', d, 'lead') && D.premierVide('musiciens', d));
   const [faire, texte] =
     n < total
       ? ['programmer', groupe === 'lead' ? `${icone('user-plus')} Choisir la lead` : n ? `${icone('arrow-right')} Continuer` : `${icone('user-plus')} Programmer`]
-      : musiciens
-        ? ['musiciens', `Choisir les musiciens ${icone('arrow-right')}`]
-        : suivante
-          ? ['suivante', `Date suivante ${icone('arrow-right')}`]
-          : ['envoyer', `${icone('send')} Envoyer le planning`];
+      : leadSuivante
+        ? ['lead-suivante', `Lead suivante ${icone('arrow-right')}`]
+        : musiciens
+          ? ['proposer', `${icone('calendar-check')} Proposer les musiciens`]
+          : suivante
+            ? ['suivante', `Date suivante ${icone('arrow-right')}`]
+            : ['envoyer', `${icone('send')} Envoyer le planning`];
   b.dataset.faire = faire;
   b.dataset.suivante = suivante ?? '';
   b.innerHTML = texte;
 };
+
+/** Prochaine date du même mois qui n'a pas encore de lead. */
+const sansLead = (date) => D.datesDuMois(date.slice(0, 7)).find((d) => d > date && !D.nomPour('lead', d, 'lead'));
 
 const choisirDate = (date) => {
   if (date === etat.date) return;
@@ -220,12 +236,16 @@ const teteFeuille = (titre, sous = '') =>
   `<div class="tete-feuille"><div><h2 id="titre-feuille" tabindex="-1" data-focus>${titre}</h2>${sous && `<p class="secondaire">${sous}</p>`}</div>
    <button type="button" class="btn fermer" data-action="fermer-feuille">${icone('x')} Fermer</button></div>`;
 
+const fois = (n, mois) => (n ? `${n} fois en ${moisLong(mois).split(' ')[0]}` : `Libre en ${moisLong(mois).split(' ')[0]}`);
 const vueChoix = () => {
   const { groupe, date, role: rid, suite } = flux;
   const r = D.role(rid);
   const actuel = D.affectations(groupe, date)[rid];
+  const mois = date.slice(0, 7);
   // Les personnes libres ce jour-là d'abord.
-  const gens = D.personnesPour(rid).sort((a, b) => !!D.dejaPris(a.id, date, rid) - !!D.dejaPris(b.id, date, rid));
+  const gens = D.personnesPour(rid)
+    .map((p) => ({ ...p, note: D.absent(p.id, date) ? 'Absence notée' : (D.dejaPris(p.id, date, rid)?.deja ?? ''), fois: D.tours(p.id, mois) }))
+    .sort((a, b) => !!a.note - !!b.note);
   const roles = D.rolesDe(groupe);
   const lead = groupe === 'musiciens' && D.nomPour('lead', date, 'lead');
   return `<div class="vue">
@@ -239,14 +259,13 @@ const vueChoix = () => {
     ${gens.length ? '' : `<p class="vide-court">Personne n’est encore dans la liste pour ce rôle.</p>`}
     <div class="noms">${gens
       .map((p, i) => {
-        const deja = D.dejaPris(p.id, date, rid);
         return `<button class="nom arrive" style="--i:${Math.min(i, 8) * 0.5}" data-action="choisir" data-id="${p.id}" aria-pressed="${p.id === actuel}">
-          <span class="initiales">${t(initiales(p.nom))}</span><span class="nom-texte"><strong>${t(p.nom)}</strong>${deja ? `<small>${deja.deja}</small>` : ''}</span></button>`;
+          <span class="initiales">${t(initiales(p.nom))}</span><span class="nom-texte"><strong>${t(p.nom)}</strong>${p.note ? `<small>${p.note}</small>` : `<small class="fois">${fois(p.fois, mois)}</small>`}</span></button>`;
       })
       .join('')}
       <button class="nom nom-ajout arrive" style="--i:${Math.min(gens.length, 9) * 0.5}" data-action="ajouter-ici">${icone('user-plus')}<span class="nom-texte"><strong>Ajouter une personne</strong></span></button>
     </div>
-    ${suite && !actuel ? `<button class="btn btn-secondaire large" data-action="passer">${D.premierVide(groupe, date, rid) ? `Passer ${icone('arrow-right')}` : `${icone('check')} Terminer`}</button>` : ''}
+    ${suite && !actuel ? `<button class="btn btn-secondaire large" data-action="passer">${D.premierVide(groupe, date, rid) || (groupe === 'lead' && sansLead(date)) ? `Passer ${icone('arrow-right')}` : `${icone('check')} Terminer`}</button>` : ''}
     ${actuel ? `<button class="btn btn-secondaire large" data-action="retirer">${icone('undo-2')} Laisser ce rôle vide</button>` : ''}
   </div>`;
 };
@@ -260,6 +279,13 @@ const roleSuivant = () => {
   const prochain = suite && D.premierVide(groupe, date, rid);
   if (prochain) {
     flux.role = prochain.id;
+    F.changer(vueChoix(), 1);
+    return;
+  }
+  const autreLead = suite && groupe === 'lead' && sansLead(date);
+  if (autreLead) {
+    flux.date = autreLead;
+    choisirDate(autreLead);
     F.changer(vueChoix(), 1);
     return;
   }
@@ -281,6 +307,128 @@ const prendre = (id) => {
   majGroupe();
 };
 
+/* ---------- Proposer le mois ---------- */
+let prop = null;
+const nomDuMois = (m) => moisLong(m).split(' ')[0];
+const deMois = (m) => (/^[aeiouy]/.test(nomDuMois(m)) ? `d’${nomDuMois(m)}` : `de ${nomDuMois(m)}`);
+const caseDate = (d, coche, action) => {
+  const m = morceaux(d);
+  return `<button type="button" class="case-date" data-action="${action}" data-date="${d}" aria-pressed="${coche}" aria-label="${longue(d)}"><span>${m.jour}</span><strong>${m.numero}</strong></button>`;
+};
+const boutonRetour = (action) => `<button type="button" class="btn btn-secondaire btn-grand large" data-action="${action}">${icone('arrow-left')} Retour</button>`;
+
+const ouvrirProposition = () => {
+  const { groupe } = etat;
+  const mois = etat.date.slice(0, 7);
+  const toutes = D.datesDuMois(mois);
+  // On part des leads déjà choisies ; sans aucune, toutes les dates sont cochées.
+  const avecLead = toutes.filter((d) => D.nomPour('lead', d, 'lead'));
+  prop = { groupe, mois, toutes, sansLead: !avecLead.length, dates: new Set(avecLead.length ? avecLead : toutes), remplacer: false, vues: new Set(), plan: null };
+  F.ouvrir(vueProposition(), { rubrique: D.GROUPES[groupe].rubrique, enFermant: () => (prop = null) });
+};
+const dejaChoisis = () => [...prop.dates].some((d) => D.remplis(prop.groupe, d));
+const gensDuGroupe = () => D.personnes().filter((p) => p.roles.some((r) => D.role(r).groupe === prop.groupe));
+const vueProposition = () => {
+  const { groupe, mois, toutes, dates, remplacer } = prop;
+  const absents = gensDuGroupe().filter((p) => p.absences.some((d) => toutes.includes(d))).length;
+  return `<div class="vue">
+    ${teteFeuille(`<span class="leger">Proposer</span> ${nomDuMois(mois)}`, D.GROUPES[groupe].nom)}
+    ${prop.sansLead && groupe === 'musiciens' ? `<p class="secondaire">Aucune lead n’est choisie ce mois-ci. Vous pouvez continuer, ou commencer par les leads.</p><button class="btn btn-secondaire large" data-action="aller-leads">${icone('user-plus')} Choisir les leads</button>` : ''}
+    <div><h3 class="titre-bloc">Quelles dates&nbsp;?</h3><div class="cases">${toutes.map((d) => caseDate(d, dates.has(d), 'prop-date')).join('')}</div></div>
+    <button class="btn btn-secondaire btn-grand large" data-action="prop-absences">${icone('calendar-off')} Absences${absents ? `&nbsp;: ${absents} personne${absents > 1 ? 's' : ''}` : ''}</button>
+    ${dejaChoisis() ? `<label class="option"><input type="checkbox" data-champ="remplacer" ${remplacer ? 'checked' : ''} /><span>Refaire aussi les places déjà choisies</span></label>` : ''}
+    <button class="btn btn-principal btn-grand large" data-action="prop-lancer" ${dates.size ? '' : 'disabled'}>${icone('calendar-check')} Proposer</button>
+  </div>`;
+};
+const vueResultat = () => {
+  const { groupe, mois, plan } = prop;
+  const roles = D.rolesDe(groupe);
+  const vides = Object.values(plan).reduce((n, a) => n + roles.filter((r) => !a[r.id]).length, 0);
+  const compte = gensDuGroupe()
+    .map((p) => [p.nom, toursProposes(p.id)])
+    .sort((a, b) => b[1] - a[1]);
+  return `<div class="vue">
+    ${teteFeuille(`<span class="leger">Proposition</span> ${deMois(mois)}`, 'Touchez un nom pour le changer.')}
+    ${vides ? `<p class="erreur alerte">${vides === 1 ? 'Une place reste vide. Touchez-la pour choisir quelqu’un.' : `${vides} places restent vides. Touchez-les pour choisir quelqu’un.`}</p>` : ''}
+    <div class="resultat">${Object.entries(plan)
+      .map(([d, a]) => {
+        const m = morceaux(d);
+        const lead = groupe === 'musiciens' && D.nomPour('lead', d, 'lead');
+        return `<section class="res-jour" aria-label="${longue(d)}"><h3><strong>${m.numero}</strong> ${longue(d).split(' ')[0]}${lead ? `<span>${t(lead)}</span>` : ''}</h3><div>${roles
+          .map((r) => {
+            const nom = D.personne(a[r.id])?.nom;
+            return `<button class="res-place ${nom ? '' : 'vide'}" data-action="prop-changer" data-date="${d}" data-role="${r.id}"><small>${r.nom}</small><strong>${nom ? t(nom) : 'À choisir'}</strong></button>`;
+          })
+          .join('')}</div></section>`;
+      })
+      .join('')}</div>
+    <div><h3 class="titre-bloc">Nombre de dates ${deMois(mois)}</h3><ul class="compteurs">${compte.map(([nom, n]) => `<li><span>${t(nom)}</span><strong>${n}</strong></li>`).join('')}</ul></div>
+    <div class="deux"><button class="btn btn-secondaire btn-grand" data-action="prop-lancer">${icone('refresh')} Autre idée</button><button class="btn btn-principal btn-grand" data-action="prop-garder">${icone('check')} Garder</button></div>
+  </div>`;
+};
+/** Dates du mois où la personne servirait si la proposition était gardée. */
+const toursProposes = (id) => {
+  const dates = new Set();
+  for (const g of Object.keys(D.GROUPES))
+    for (const [d, a] of Object.entries(D.programme(g))) if (d.startsWith(prop.mois) && !(g === prop.groupe && prop.plan[d]) && Object.values(a).includes(id)) dates.add(d);
+  for (const [d, a] of Object.entries(prop.plan)) if (Object.values(a).includes(id)) dates.add(d);
+  return dates.size;
+};
+const vueRemplacer = () => {
+  const { groupe, plan, place } = prop;
+  const { date, role: rid } = place;
+  const r = D.role(rid);
+  const gens = D.personnesPour(rid)
+    .map((p) => {
+      const ici = D.rolesDe(groupe).find((x) => x.id !== rid && plan[date][x.id] === p.id);
+      const ailleurs = D.ROLES.find((x) => x.groupe !== groupe && D.affectations(x.groupe, date)[x.id] === p.id);
+      return { ...p, note: D.absent(p.id, date) ? 'Absence notée' : ((ici ?? ailleurs)?.deja ?? ''), n: toursProposes(p.id) };
+    })
+    .sort((a, b) => !!a.note - !!b.note || a.n - b.n);
+  return `<div class="vue">
+    ${teteFeuille(`<span class="leger">${r.question[0]}</span> ${r.question[1].replace(' ?', '&nbsp;?')}`, majuscule(longue(date)))}
+    <div class="noms">${gens
+      .map(
+        (p) => `<button class="nom" data-action="prop-prendre" data-id="${p.id}" aria-pressed="${plan[date][rid] === p.id}"><span class="initiales">${t(initiales(p.nom))}</span><span class="nom-texte"><strong>${t(p.nom)}</strong><small class="${p.note ? '' : 'fois'}">${p.note || fois(p.n, prop.mois)}</small></span></button>`,
+      )
+      .join('')}</div>
+    ${gens.length ? '' : '<p class="vide-court">Personne n’est encore dans la liste pour ce rôle.</p>'}
+    ${boutonRetour('prop-resultat')}
+  </div>`;
+};
+const montrerResultat = (sens) => {
+  const y = prop.defilement ?? 0;
+  F.changer(vueResultat(), sens);
+  $('#feuille .zone').scrollTop = y;
+};
+
+/* ---------- Absences ---------- */
+let absence = null;
+const texteAbsences = (id) => {
+  const n = D.absencesDe(id).length;
+  return n ? `Absences : ${n} date${n > 1 ? 's' : ''}` : 'Noter une absence';
+};
+const vueAbsents = () => `<div class="vue">
+    ${teteFeuille('Qui sera absent&nbsp;?', majuscule(moisLong(prop.mois)))}
+    <div class="noms">${gensDuGroupe()
+      .map((p) => {
+        const n = p.absences.filter((d) => prop.toutes.includes(d)).length;
+        return `<button class="nom" data-action="absences-de" data-id="${p.id}"><span class="initiales">${t(initiales(p.nom))}</span><span class="nom-texte"><strong>${t(p.nom)}</strong>${n ? `<small>${n} date${n > 1 ? 's' : ''}</small>` : ''}</span></button>`;
+      })
+      .join('')}</div>
+    ${boutonRetour('prop-reglages')}
+  </div>`;
+const vueAbsences = () => {
+  const { id, retour: r } = absence;
+  const dates = prop ? prop.toutes : [...new Set([...D.datesProposees(), ...D.absencesDe(id)])].sort();
+  const parMois = Map.groupBy ? Map.groupBy(dates, (d) => d.slice(0, 7)) : dates.reduce((m, d) => m.set(d.slice(0, 7), [...(m.get(d.slice(0, 7)) ?? []), d]), new Map());
+  return `<div class="vue">
+    ${teteFeuille(t(D.personne(id).nom), 'Touchez les dates où cette personne sera absente.')}
+    ${[...parMois].map(([m, l]) => `<div><h3 class="titre-bloc">${majuscule(nomDuMois(m))}</h3><div class="cases absences">${l.map((d) => caseDate(d, D.absent(id, d), 'absence-date')).join('')}</div></div>`).join('')}
+    ${boutonRetour(r)}
+  </div>`;
+};
+
 /* ---------- Une personne ---------- */
 let fiche = null;
 
@@ -298,6 +446,7 @@ const vueFiche = () => {
     </fieldset>
     <p class="erreur" data-erreur="roles" role="alert"></p>
     <button class="btn btn-principal btn-grand large">${icone('check')} Enregistrer</button>
+    ${id ? `<button type="button" class="btn btn-secondaire large" data-action="absences-fiche">${icone('calendar-off')} ${texteAbsences(id)}</button>` : ''}
     ${id ? `<button type="button" class="btn btn-danger large" data-action="demander-suppression">${icone('trash')} Supprimer cette personne</button>` : ''}
   </form>`;
 };
@@ -509,7 +658,13 @@ const ACTIONS = {
   'ouvrir-role': (b) => ouvrirChoix(b.dataset.role, false),
   principal: (b) => {
     if (b.dataset.faire === 'programmer') ouvrirChoix(D.premierVide(etat.groupe, etat.date).id, true);
-    else if (b.dataset.faire === 'musiciens') aller('musiciens', etat.date);
+    else if (b.dataset.faire === 'lead-suivante') {
+      choisirDate(sansLead(etat.date));
+      ouvrirChoix('lead', true);
+    } else if (b.dataset.faire === 'proposer') {
+      aller('musiciens', D.datesDuMois(etat.date.slice(0, 7)).find((d) => D.nomPour('lead', d, 'lead') && D.premierVide('musiciens', d)));
+      setTimeout(ouvrirProposition, calme.matches ? 0 : 380);
+    }
     else if (b.dataset.faire === 'suivante') choisirDate(b.dataset.suivante);
     else {
       etat.envoi = etat.groupe === 'media' ? 'media' : 'musiciens';
@@ -576,6 +731,67 @@ const ACTIONS = {
     rafraichir();
     dire(`${n} personnes sont dans votre équipe.`);
   },
+  'proposer-mois': () => ouvrirProposition(),
+  'aller-leads': () => aller('lead', prop.toutes[0]),
+  'prop-date': (b) => {
+    const { date } = b.dataset;
+    if (!prop.dates.delete(date)) prop.dates.add(date);
+    b.setAttribute('aria-pressed', prop.dates.has(date));
+    $('[data-action="prop-lancer"]').disabled = !prop.dates.size;
+    vibrer(8);
+  },
+  'prop-absences': () => F.changer(vueAbsents(), 1),
+  'prop-reglages': () => F.changer(vueProposition(), -1),
+  'absences-de': (b) => {
+    absence = { id: b.dataset.id, retour: 'prop-absences-retour' };
+    F.changer(vueAbsences(), 1);
+  },
+  'prop-absences-retour': () => F.changer(vueAbsents(), -1),
+  'absences-fiche': () => {
+    absence = { id: fiche.id, retour: 'garder' };
+    F.changer(vueAbsences(), 1);
+  },
+  'absence-date': (b) => {
+    const { date } = b.dataset;
+    const oui = !D.absent(absence.id, date);
+    D.noterAbsence(absence.id, date, oui);
+    b.setAttribute('aria-pressed', oui);
+    vibrer(8);
+    const poste = oui && D.dejaPris(absence.id, date);
+    if (poste) dire(`Cette personne est encore programmée le ${longue(date)} : ${poste.nom}.`, 'erreur');
+  },
+  'prop-lancer': () => {
+    prop.plan = proposer(prop);
+    prop.defilement = 0;
+    vibrer(12);
+    F.changer(vueResultat(), 1);
+  },
+  'prop-changer': (b) => {
+    prop.place = { date: b.dataset.date, role: b.dataset.role };
+    prop.defilement = $('#feuille .zone').scrollTop;
+    F.changer(vueRemplacer(), 1);
+  },
+  'prop-resultat': () => montrerResultat(-1),
+  'prop-prendre': (b) => {
+    const jour = prop.plan[prop.place.date];
+    const { id } = b.dataset;
+    // Un seul poste par jour : l'ancienne place de la personne redevient libre.
+    for (const r of Object.keys(jour)) if (jour[r] === id) jour[r] = null;
+    jour[prop.place.role] = id;
+    vibrer(12);
+    montrerResultat(-1);
+  },
+  'prop-garder': () => {
+    const { groupe, plan } = prop;
+    D.garderProposition(groupe, plan);
+    F.fermer();
+    majGroupe();
+    vibrer([12, 60, 18]);
+    const complet = Object.keys(plan).every((d) => !D.premierVide(groupe, d));
+    if (complet) setTimeout(papiers, 160);
+    const n = Object.keys(plan).length;
+    dire(`${n === 1 ? 'La date est' : `Les ${n} dates sont`} dans le planning.`);
+  },
   'garder-pdf': async () => {
     const f = await obtenirPdf();
     if (!f) return;
@@ -619,6 +835,7 @@ document.addEventListener('input', (e) => {
   if (e.target.name === 'role') vibrer(8);
 });
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.champ === 'remplacer') prop.remplacer = e.target.checked;
   if (e.target.dataset.champ !== 'autre-date' || !estDate(e.target.value)) return;
   if (e.target.value < aujourdhui()) dire('Cette date est passée. Choisissez une date à venir.', 'erreur');
   else choisirDate(e.target.value);

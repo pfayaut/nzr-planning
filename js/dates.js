@@ -52,3 +52,12 @@ export const prochainsJours = (jours, semaines) => {
   }
   return dates;
 };
+/** Les mêmes jours sur tout un mois (« 2027-01 »), sans ceux qui sont passés. */
+export const joursDuMois = (jours, mois) => {
+  const [a, m] = mois.split('-').map(Number);
+  const dates = [];
+  for (const d = new Date(a, m - 1, 1, 12); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
+    if (jours.includes(d.getDay()) && cle(d) >= aujourdhui()) dates.push(cle(d));
+  }
+  return dates;
+};

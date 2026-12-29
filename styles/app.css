@@ -225,7 +225,7 @@ strong { font-weight: 700; }
 
 /* Un seul rôle : la carte prend toute la largeur. */
 .carte-role:only-child { grid-column: 1 / -1; padding-bottom: 16px; }
-.carte-role:only-child .feuille { aspect-ratio: auto; height: clamp(170px, 32dvh, 300px); border-radius: 64px 22px 64px 22px; }
+.carte-role:only-child .feuille { aspect-ratio: auto; height: clamp(130px, 25dvh, 260px); border-radius: 64px 22px 64px 22px; }
 .carte-role:only-child .role-qui { font-size: 23px; min-height: 30px; }
 
 /* Rappel de la lead au-dessus des musiciens. */
@@ -470,3 +470,39 @@ body:has(#feuille[open]) #ecran .vivant [class^='d-'] { animation-play-state: pa
 .liste-recue li { padding: 8px 0; border-top: 1px solid var(--filet); }
 .liste-recue strong { display: block; color: var(--titre); }
 .liste-recue span { color: var(--secondaire); font-size: 14px; }
+
+/* ---------- Proposer le mois ---------- */
+.ligne-mois { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin: 2px 0 6px; }
+.ligne-mois p { display: grid; line-height: 1.25; }
+.ligne-mois strong { color: var(--titre); }
+.ligne-mois span { color: var(--secondaire); font-size: 14px; }
+.ligne-mois .btn { min-height: 46px; padding: 0 15px 0 12px; border-color: var(--accent-contour); color: var(--accent); white-space: nowrap; }
+.nom-texte small.fois { color: var(--secondaire); font-weight: 400; }
+.titre-bloc { margin-bottom: 9px; font-size: 16px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.case-date { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 58px; padding: 0; border: 1.5px solid var(--filet-2); border-radius: 14px; background: var(--carte); color: var(--secondaire); font-size: 13px; transition: transform 140ms var(--courbe), background-color 160ms ease, color 160ms ease; }
+.case-date strong { color: var(--titre); font: 700 20px/1.1 var(--police-titre); transition: color 160ms ease; }
+.case-date:active { transform: scale(0.94); }
+.case-date[aria-pressed='true'], .case-date[aria-pressed='true'] strong { border-color: var(--accent); background: var(--accent); color: var(--accent-texte); }
+.absences .case-date[aria-pressed='true'], .absences .case-date[aria-pressed='true'] strong { border-color: var(--danger); background: var(--carte); color: var(--danger); text-decoration: line-through; }
+.option { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--titre); }
+.option input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.alerte.erreur { margin: 0; color: var(--alerte); }
+.resultat { display: grid; gap: 14px; }
+.res-jour { padding: 11px; border-radius: var(--r-carte); background: var(--accent-fond); }
+.res-jour h3 { display: flex; align-items: baseline; gap: 7px; margin: 0 3px 9px; color: var(--accent); font-size: 16px; }
+.res-jour h3 strong { font-size: 22px; }
+.res-jour h3 span { margin-left: auto; color: var(--titre); font-size: 15px; }
+.res-jour > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.res-place { display: grid; gap: 1px; min-height: 52px; padding: 7px 11px; border: 1px solid var(--filet); border-radius: 12px; background: var(--carte); color: var(--titre); text-align: left; transition: transform 140ms var(--courbe); }
+.res-place:active { transform: scale(0.96); }
+.res-place small { color: var(--secondaire); font-size: 12.5px; }
+.res-place strong { line-height: 1.2; overflow-wrap: anywhere; }
+.res-place.vide { border-style: dashed; border-color: var(--alerte); }
+.res-place.vide strong { color: var(--alerte); }
+.res-place:nth-child(3):last-child { grid-column: 1 / -1; }
+.compteurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+.compteurs li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--filet); }
+.compteurs strong { color: var(--titre); }
+.deux { position: sticky; bottom: 0; display: flex; gap: 10px; margin: 0 -18px calc(-20px - env(safe-area-inset-bottom)); padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--carte); }
+.deux .btn { flex: 1; padding: 0 10px; }
