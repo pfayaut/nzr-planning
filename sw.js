@@ -1,6 +1,6 @@
 // Garde toute l'application dans le téléphone : elle s'ouvre sans Internet.
 // VERSION et FICHIERS sont remplis par outils/version.py. Ne pas les modifier à la main.
-const VERSION = 'b84be35ecbea';
+const VERSION = '60fc57dd7f08';
 const FICHIERS = [
   './',
   'manifest.webmanifest',

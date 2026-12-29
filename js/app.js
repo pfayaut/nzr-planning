@@ -729,7 +729,7 @@ const ACTIONS = {
     const n = recue.length;
     F.fermer();
     rafraichir();
-    dire(`${n} personnes sont dans votre équipe.`);
+    dire(n === 1 ? 'Cette personne est dans votre équipe.' : `${n} personnes sont dans votre équipe.`);
   },
   'proposer-mois': () => ouvrirProposition(),
   'aller-leads': () => aller('lead', prop.toutes[0]),
@@ -864,7 +864,7 @@ const recevoirEquipe = () => {
   setTimeout(() => {
     if (!recue.length) return dire('Ce lien est incomplet. Copiez-le en entier, puis ouvrez-le de nouveau.', 'erreur');
     F.ouvrir(`<div class="vue">
-      ${teteFeuille(`Ajouter ${recue.length} personnes&nbsp;?`, 'Les personnes déjà dans votre liste sont gardées.')}
+      ${teteFeuille(`Ajouter ${recue.length === 1 ? 'une personne' : `${recue.length} personnes`}&nbsp;?`, 'Les personnes déjà dans votre liste sont gardées.')}
       <ul class="liste-recue">${recue.map((p) => `<li><strong>${t(p.nom)}</strong><span>${p.roles.map((r) => D.role(r).nom).join(' · ')}</span></li>`).join('')}</ul>
       <button class="btn btn-principal btn-grand large" data-action="ajouter-equipe">${icone('user-plus')} Ajouter à l’équipe</button>
     </div>`);
