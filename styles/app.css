@@ -396,7 +396,7 @@ legend { margin-bottom: 10px; padding: 0; color: var(--titre); font-weight: 700;
 
 /* ---------- Envoyer ---------- */
 .envoi-corps { display: grid; gap: 14px; padding-top: 18px; }
-.envoi .bascule { display: grid; grid-template-columns: repeat(3, 1fr); }
+.envoi .bascule { display: grid; grid-template-columns: repeat(2, 1fr); }
 .envoi .bascule button { min-height: 46px; padding: 0 6px; transition: background-color 180ms ease, color 180ms ease; }
 .mois { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
 .mois button { flex: none; min-height: 44px; padding: 0 17px; border: 1px solid var(--filet-2); border-radius: 999px; background: var(--carte); color: var(--titre); font-weight: 700; transition: background-color 180ms ease, color 180ms ease; }
@@ -465,9 +465,7 @@ body:has(#feuille[open]) #ecran .vivant [class^='d-'] { animation-play-state: pa
 /* Petit téléphone : le titre tient sur une ligne et le bouton du bas reste visible. */
 @media (max-height: 700px) { .accueil h1 { font-size: clamp(21px, 6.4vw, 26px); white-space: nowrap; } }
 
-/* Envoyer : choix du modèle. */
-.modele { display: grid; gap: 7px; }
-.modele > span { color: var(--secondaire); font-size: 14px; font-weight: 700; }
+/* Équipe reçue par un lien. */
 .liste-recue { display: grid; gap: 2px; max-height: 38dvh; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; list-style: none; }
 .liste-recue li { padding: 8px 0; border-top: 1px solid var(--filet); }
 .liste-recue strong { display: block; color: var(--titre); }

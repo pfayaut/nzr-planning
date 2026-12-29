@@ -3,7 +3,7 @@ import * as F from './feuille.js';
 import { icone } from './icones.js';
 import { dessinRole, dessinCalendrier, dessinInstruments, sceneLead, sceneMusiciens, sceneMedia } from './dessins.js';
 import { courte, longue, majuscule, moisLong, morceaux, estDate, aujourdhui } from './dates.js';
-import { MODELES, preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
+import { PLANNINGS, preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
 import { surveillerMisesAJour, installation } from './installation.js';
 
 const ecran = document.querySelector('#ecran');
@@ -14,7 +14,7 @@ const t = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const vibrer = (ms) => navigator.vibrate?.(ms);
 const SCENES = { lead: sceneLead, musiciens: sceneMusiciens, media: sceneMedia };
 
-const etat = { ecran: 'accueil', groupe: 'musiciens', date: '', envoi: 'tous', mois: '', modele: localStorage.getItem('nzr-modele') ?? 'tableau' };
+const etat = { ecran: 'accueil', groupe: 'musiciens', date: '', envoi: 'musiciens', mois: '' };
 
 /* ---------- Messages ---------- */
 let minuterieMessage = 0;
@@ -384,14 +384,15 @@ const envoi = () => `<main class="page envoi" data-rubrique="bleu">
   </main>`;
 
 const majEnvoi = async (premier) => {
+  // Depuis l'accueil, on montre d'abord une équipe qui a des dates.
+  if (premier && !datesAEnvoyer(etat.envoi).length) etat.envoi = Object.keys(PLANNINGS).find((id) => datesAEnvoyer(id).length) ?? etat.envoi;
   const mois = moisDisponibles();
   if (!mois.includes(etat.mois) && (etat.mois !== 'tout' || mois.length < 2)) etat.mois = mois[0] ?? '';
-  if (!MODELES[etat.modele]) etat.modele = 'tableau';
-  const plan = preparerPlanning(etat.envoi, etat.mois === 'tout' ? '' : etat.mois, etat.modele);
+  const plan = preparerPlanning(etat.envoi, etat.mois === 'tout' ? '' : etat.mois);
   const corps = $('.envoi-corps', ecran);
   const barre = $('.barre', ecran);
   const choix = (action, valeur, actuel, texte) => `<button data-action="${action}" data-valeur="${valeur}" aria-pressed="${valeur === actuel}">${texte}</button>`;
-  const rien = !datesAEnvoyer('tous').length;
+  const rien = !Object.keys(PLANNINGS).some((id) => datesAEnvoyer(id).length);
 
   if (rien) {
     corps.innerHTML = `<div class="page-vide arrive"><span class="feuille vivant">${dessinCalendrier()}</span><h3>Rien à envoyer pour l’instant</h3><p>Programmez une première date. Le planning se prépare ensuite tout seul.</p></div>`;
@@ -399,14 +400,13 @@ const majEnvoi = async (premier) => {
     return;
   }
   corps.innerHTML = `
-    <div class="bascule ${premier ? 'arrive' : ''}" role="group" aria-label="Pour qui">${choix('envoi-groupe', 'tous', etat.envoi, 'Tous')}${choix('envoi-groupe', 'musiciens', etat.envoi, 'Musiciens')}${choix('envoi-groupe', 'media', etat.envoi, 'Média')}</div>
+    <div class="bascule ${premier ? 'arrive' : ''}" role="group" aria-label="Pour qui">${Object.entries(PLANNINGS).map(([id, p]) => choix('envoi-groupe', id, etat.envoi, p.nom)).join('')}</div>
     ${mois.length > 1 ? `<div class="mois ${premier ? 'arrive' : ''}" role="group" aria-label="Quel mois">${mois.map((m) => choix('envoi-mois', m, etat.mois, majuscule(moisLong(m).split(' ')[0]))).join('')}${choix('envoi-mois', 'tout', etat.mois, 'Tout')}</div>` : ''}
-    <div class="modele ${premier ? 'arrive' : ''}"><span id="nom-modele">Présentation</span><div class="bascule" role="group" aria-labelledby="nom-modele">${Object.entries(MODELES).map(([id, nom]) => choix('envoi-modele', id, etat.modele, nom)).join('')}</div></div>
     <div class="apercu" aria-label="Aperçu du planning"></div>`;
 
   if (!plan.mois.length) {
     pdf = null;
-    $('.apercu', corps).innerHTML = `<div class="page-vide"><span class="feuille vivant">${dessinCalendrier()}</span><h3>Aucune date pour ce groupe</h3><p>Choisissez « Tous », ou revenez à l’accueil pour programmer.</p></div>`;
+    $('.apercu', corps).innerHTML = `<div class="page-vide"><span class="feuille vivant">${dessinCalendrier()}</span><h3>Aucune date pour ce groupe</h3><p>Revenez à l’accueil pour programmer cette équipe.</p></div>`;
     barre.innerHTML = '';
     return;
   }
@@ -511,7 +511,10 @@ const ACTIONS = {
     if (b.dataset.faire === 'programmer') ouvrirChoix(D.premierVide(etat.groupe, etat.date).id, true);
     else if (b.dataset.faire === 'musiciens') aller('musiciens', etat.date);
     else if (b.dataset.faire === 'suivante') choisirDate(b.dataset.suivante);
-    else aller('envoi');
+    else {
+      etat.envoi = etat.groupe === 'media' ? 'media' : 'musiciens';
+      aller('envoi');
+    }
   },
   'choisir-lead': () => ouvrirChoix('lead', false),
   'aller-role': (b) => {
@@ -565,12 +568,6 @@ const ACTIONS = {
     etat.mois = b.dataset.valeur;
     majEnvoi();
     $(`[data-action="envoi-mois"][data-valeur="${etat.mois}"]`)?.focus({ preventScroll: true });
-  },
-  'envoi-modele': (b) => {
-    etat.modele = b.dataset.valeur;
-    localStorage.setItem('nzr-modele', etat.modele);
-    majEnvoi();
-    $(`[data-action="envoi-modele"][data-valeur="${etat.modele}"]`)?.focus({ preventScroll: true });
   },
   'ajouter-equipe': () => {
     D.ajouterEquipe(recue);
