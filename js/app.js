@@ -67,10 +67,12 @@ const papiers = () => {
 };
 
 /* ---------- Le mois ---------- */
-const bandeau = (titre, rubrique, scene) =>
-  `<header class="bandeau" data-rubrique="${rubrique}"><span class="bandeau-scene vivant">${scene}</span><h2>${titre}</h2></header>`;
+/** Le cercle en dégradé et la grille de points, communs aux trois écrans et aux PDF. */
+const TEINTES = ['lead', 'musiciens', 'media'];
+const decor = (teinte) => `<div class="decor" data-teinte="${teinte}" aria-hidden="true"><i></i>${TEINTES.map((x) => `<span class="cercle-${x}"></span>`).join('')}</div>`;
+const LOGO_EGLISE = '<span class="logo arrive" role="img" aria-label="Église du Nazaréen de Rémire-Montjoly"></span>';
 
-const ONGLETS_GROUPE = { lead: ['Lead', 'lead'], musiciens: ['Musiciens', 'guitare'], media: ['Média', 'photo'] };
+const ONGLETS_GROUPE = { lead: 'Lead', musiciens: 'Musiciens', media: 'Média' };
 const moisVoisin = (mois, n) => {
   const [a, m] = mois.split('-').map(Number);
   const total = a * 12 + m - 1 + n;
@@ -90,13 +92,12 @@ const estPrete = (groupe, d) => D.remplis(groupe, d) === D.rolesDe(groupe).lengt
 const sansLead = (date) => D.datesDuMois(date.slice(0, 7)).find((d) => d > date && !D.nomPour('lead', d, 'lead'));
 
 const planning = () => `<main class="page planning">
+    ${decor(etat.groupe)}
+    ${LOGO_EGLISE}
     <header class="tete-mois arrive">
-      <span class="logo" role="img" aria-label="Église du Nazaréen de Rémire-Montjoly"></span>
-      <div class="choix-mois">
-        <button data-action="mois-voisin" data-n="-1" aria-label="Mois précédent">${icone('chevron-left')}</button>
-        <h1 aria-live="polite"></h1>
-        <button data-action="mois-voisin" data-n="1" aria-label="Mois suivant">${icone('chevron-right')}</button>
-      </div>
+      <h1 aria-live="polite"></h1>
+      <button data-action="mois-voisin" data-n="-1" aria-label="Mois précédent">${icone('chevron-left')}</button>
+      <button data-action="mois-voisin" data-n="1" aria-label="Mois suivant">${icone('chevron-right')}</button>
     </header>
     ${
       D.personnes().length
@@ -104,8 +105,8 @@ const planning = () => `<main class="page planning">
         : `<div class="carte depart arrive" style="--i:1"><span class="feuille vivant">${dessinInstruments()}</span><div><h3>Pour commencer</h3><p>Ajoutez les personnes de votre équipe.</p></div>
            <button class="btn btn-principal btn-grand" data-action="premiere-personne">${icone('user-plus')} Ajouter une personne</button></div>`
     }
-    <div class="groupes arrive" style="--i:1" role="group" aria-label="Quel groupe">${Object.entries(ONGLETS_GROUPE)
-      .map(([g, [nom, r]]) => `<button data-action="changer-groupe" data-groupe="${g}" data-rubrique="${D.GROUPES[g].rubrique}">${dessinRole(r, '0 34 400 346')}<span>${nom}</span></button>`)
+    <div class="groupes arrive" style="--i:1" role="group" aria-label="Quel groupe"><i class="curseur"></i>${Object.entries(ONGLETS_GROUPE)
+      .map(([g, nom]) => `<button data-action="changer-groupe" data-groupe="${g}" data-rubrique="${D.GROUPES[g].rubrique}">${nom}</button>`)
       .join('')}</div>
     <section class="mois-corps arrive" style="--i:2"></section>
   </main>`;
@@ -114,7 +115,9 @@ const place = (groupe, d, r) => {
   const id = D.affectations(groupe, d)[r.id];
   const nom = D.personne(id)?.nom;
   const absente = nom && D.absent(id, d);
-  return `<button class="place ${nom ? '' : 'vide'} ${absente ? 'souci' : ''}" data-action="ouvrir-place" data-date="${d}" data-role="${r.id}" aria-label="${r.nom}, ${longue(d)} : ${nom ? t(nom) + (absente ? ', absence notée' : '') : 'à choisir'}">${
+  // Un prénom long s'écrit un peu plus petit plutôt que de se couper.
+  const serre = nom && Math.max(...nom.split(/[\s-]+/).map((m) => m.length)) > 7;
+  return `<button class="place ${serre ? 'serre' : ''} ${nom ? '' : 'vide'} ${absente ? 'souci' : ''}" data-action="ouvrir-place" data-date="${d}" data-role="${r.id}" aria-label="${r.nom}, ${longue(d)} : ${nom ? t(nom) + (absente ? ', absence notée' : '') : 'à choisir'}">${
     nom ? `<strong>${t(nom)}</strong>${absente ? '<small>Absence</small>' : ''}` : icone('plus')
   }</button>`;
 };
@@ -128,9 +131,13 @@ const majPlanning = ({ sens = 0, touchee } = {}) => {
   const pretes = dates.filter((d) => estPrete(groupe, d)).length;
   const fini = pretes === dates.length;
   const [nomMois, annee] = moisLong(vue).split(' ');
-  $('.choix-mois h1', ecran).innerHTML = `${majuscule(nomMois)} <span class="leger">${annee}</span>`;
+  $('.tete-mois h1', ecran).innerHTML = `${majuscule(nomMois)} <span class="leger">${annee}</span>`;
   $('[data-n="-1"]', ecran).disabled = vue <= premierMois();
   $('[data-n="1"]', ecran).disabled = vue >= moisVoisin(premierMois(), 12);
+  $('.decor', ecran).dataset.teinte = groupe;
+  const curseur = $('.curseur', ecran);
+  curseur.dataset.rubrique = D.GROUPES[groupe].rubrique;
+  curseur.style.transform = `translateX(${TEINTES.indexOf(groupe) * 100}%)`;
   for (const b of $$('.groupes button', ecran)) b.setAttribute('aria-pressed', b.dataset.groupe === groupe);
 
   const musiciensApres = groupe === 'lead' && fini && dates.some((d) => !estPrete('musiciens', d));
@@ -142,10 +149,13 @@ const majPlanning = ({ sens = 0, touchee } = {}) => {
         : musiciensApres
           ? `<button class="btn btn-principal" data-action="proposer-musiciens">Proposer les musiciens ${icone('arrow-right')}</button>`
           : '';
+  const part = dates.length ? pretes / dates.length : 0;
+  const partAvant = Number(corps.dataset.part ?? part);
+  corps.dataset.part = part;
   corps.dataset.rubrique = D.GROUPES[groupe].rubrique;
   corps.style.setProperty('--n', roles.length);
   corps.innerHTML = `
-    <div class="ligne-mois"><p class="${fini ? 'fini' : ''}">${fini ? `${icone('check')} Tout est prêt` : `<strong>${pretes} date${pretes > 1 ? 's' : ''} prête${pretes > 1 ? 's' : ''}</strong> <span>sur ${dates.length}</span>`}</p>${bouton}</div>
+    <div class="ligne-mois"><div class="avancee"><p class="${fini ? 'fini' : ''}">${fini ? `${icone('check')} Tout est prêt` : `<strong>${pretes} date${pretes > 1 ? 's' : ''} prête${pretes > 1 ? 's' : ''}</strong> <span>sur ${dates.length}</span>`}</p><span class="jauge"><i style="transform:scaleX(${part})"></i></span></div>${bouton}</div>
     ${
       roles.length > 1
         ? `<div class="colonnes">${roles.map((r) => `<button data-action="ouvrir-colonne" data-role="${r.id}" aria-label="${r.nom} : choisir plusieurs dates">${dessinRole(r.id, '0 34 400 346')}<span>${r.nom}</span></button>`).join('')}</div>`
@@ -161,6 +171,7 @@ const majPlanning = ({ sens = 0, touchee } = {}) => {
       .join('')}</ul>
     <label class="btn btn-secondaire autre-date">${icone('calendar-plus')} Ajouter une autre date<input type="date" data-champ="autre-date" aria-label="Ajouter une autre date" min="${aujourdhui()}" /></label>`;
   if (calme.matches) return;
+  if (part !== partAvant) $('.jauge i', corps).animate([{ transform: `scaleX(${partAvant})` }, { transform: `scaleX(${part})` }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   if (sens) $('.rangs', corps).animate([{ opacity: 0, transform: `translateX(${sens * 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   if (touchee)
     $(`.place[data-date="${touchee[0]}"][data-role="${touchee[1]}"]`, corps)?.animate([{ transform: 'scale(0.9)' }, { transform: 'scale(1.05)', offset: 0.55 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
@@ -536,7 +547,9 @@ const vueSuppression = () => {
 const parametres = () => {
   const gens = D.personnes();
   return `<main class="page parametres">
-    <h2 class="arrive">Équipe${gens.length ? ` <span class="leger">${gens.length} personne${gens.length > 1 ? 's' : ''}</span>` : ''}</h2>
+    ${decor('musiciens')}
+    ${LOGO_EGLISE}
+    <h1 class="titre-ecran arrive">Équipe${gens.length ? ` <span class="leger">${gens.length} personne${gens.length > 1 ? 's' : ''}</span>` : ''}</h1>
     ${
       gens.length
         ? `<ul class="liste carte arrive" style="--i:1">${gens
@@ -559,7 +572,9 @@ let pdf = null;
 
 const moisDisponibles = () => [...new Set(datesAEnvoyer(etat.envoi).map((d) => d.slice(0, 7)))].sort();
 const envoi = () => `<main class="page envoi" data-rubrique="bleu">
-    ${bandeau('Envoyer', 'bleu', dessinCalendrier())}
+    ${decor(etat.envoi)}
+    ${LOGO_EGLISE}
+    <h1 class="titre-ecran arrive">Envoyer</h1>
     <div class="envoi-corps"></div>
     <footer class="barre double"></footer>
   </main>`;
@@ -569,6 +584,7 @@ const majEnvoi = async (premier) => {
   if (premier && !datesAEnvoyer(etat.envoi).length) etat.envoi = Object.keys(PLANNINGS).find((id) => datesAEnvoyer(id).length) ?? etat.envoi;
   const mois = moisDisponibles();
   if (!mois.includes(etat.mois) && (etat.mois !== 'tout' || mois.length < 2)) etat.mois = mois[0] ?? '';
+  $('.decor', ecran).dataset.teinte = etat.envoi;
   const plan = preparerPlanning(etat.envoi, etat.mois === 'tout' ? '' : etat.mois);
   const corps = $('.envoi-corps', ecran);
   const barre = $('.barre', ecran);
@@ -641,7 +657,7 @@ const peindre = () => {
   const { html, apres } = ECRANS[etat.ecran];
   ecran.innerHTML = html();
   scrollTo(0, 0);
-  $('meta[name="theme-color"]').content = etat.ecran === 'envoi' ? '#1f4968' : document.documentElement.dataset.theme === 'dark' ? '#18171b' : '#eef0f2';
+  $('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'dark' ? '#18171b' : '#eef0f2';
   for (const b of $$('#onglets button')) b.toggleAttribute('aria-current', b.dataset.ecran === etat.ecran);
   apres?.();
 };

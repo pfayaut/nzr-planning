@@ -64,7 +64,10 @@ export const fermer = () => {
   if (!dlg.open || enFermeture) return;
   enFermeture = true;
   bouger(panneau.offsetHeight, 220);
-  minuterie = setTimeout(() => dlg.close(), calme.matches ? 0 : 200);
+  minuterie = setTimeout(() => {
+    dlg.close();
+    terminer();
+  }, calme.matches ? 0 : 200);
 };
 
 dlg.addEventListener('cancel', (e) => {
@@ -72,13 +75,15 @@ dlg.addEventListener('cancel', (e) => {
   e.preventDefault();
   fermer();
 });
-dlg.addEventListener('close', () => {
+// Le navigateur peut annoncer la fermeture très tard : on termine nous-mêmes, une seule fois.
+const terminer = () => {
   if (dlg.open) return;
   clearTimeout(minuterie);
   enFermeture = false;
   zone.innerHTML = '';
   finir();
-});
+};
+dlg.addEventListener('close', terminer);
 
 /* Le geste : la position suit le doigt, puis la feuille finit sa course toute seule. */
 let g = null;

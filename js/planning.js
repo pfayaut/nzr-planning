@@ -12,17 +12,17 @@ const TITRE = '#2b2a2d';
 const TEXTE = '#414042';
 const GRIS = '#66676a';
 const FILET = '#dedfe0';
+/* Une seule teinte par équipe : dimanche plein, lundi clair. */
 const COULEURS = {
-  violet: { uni: '#57446c', fond: '#f2eef6' },
-  orange: { uni: '#a94a05', fond: '#fcefe2' },
-  bleu: { uni: '#1f4968', fond: '#e8eff5' },
+  violet: { uni: '#57446c', clair: '#e6deee', cercle: ['#836aa3', '#54a0ba'] },
+  orange: { uni: '#a94a05', clair: '#f8dcc0', cercle: ['#bf5709', '#f5a742'] },
 };
 const teinte = (r) => COULEURS[D.GROUPES[r.groupe].rubrique];
 
 /** Deux plannings distincts, jamais réunis dans un même PDF. La lead est avec les musiciens. */
 export const PLANNINGS = {
-  musiciens: { nom: 'Musiciens', groupes: ['lead', 'musiciens'], titre: 'Planning des musiciens', fichier: 'musiciens', dimanche: 'violet' },
-  media: { nom: 'Équipe média', groupes: ['media'], titre: 'Planning de l’équipe média', fichier: 'equipe-media', dimanche: 'orange' },
+  musiciens: { nom: 'Musiciens', groupes: ['lead', 'musiciens'], titre: 'Planning des musiciens', fichier: 'musiciens', rubrique: 'violet' },
+  media: { nom: 'Équipe média', groupes: ['media'], titre: 'Planning de l’équipe média', fichier: 'equipe-media', rubrique: 'orange' },
 };
 export const datesAEnvoyer = (id) => [...new Set(PLANNINGS[id].groupes.flatMap(D.datesProgrammees))].sort();
 
@@ -49,7 +49,8 @@ const ajuster = (texte, largeur, maxi) => {
 /** `s` est une surface : un canevas pour l'aperçu, le PDF pour l'envoi. */
 const mettreEnPage = (s, plan) => {
   const BAS = H - 58;
-  const HAUT = 142;
+  const HAUT = 174;
+  const c = COULEURS[plan.rubrique];
   let page = 0;
   const bas = [];
 
@@ -57,10 +58,13 @@ const mettreEnPage = (s, plan) => {
   const nouvellePage = (mois) => {
     s.page();
     const n = ++page;
-    s.texte(plan.titre, M, 58, { taille: 17, couleur: TEXTE });
-    s.texte(mois.nom, M - 2, 108, { taille: 50, graisse: 700, couleur: TITRE });
-    s.texte(mois.annee, M - 2 + largeurTexte(`${mois.nom} `, 50, 700), 108, { taille: 50, graisse: 300, couleur: TITRE });
-    s.logo(L - M - 92, 40, 92);
+    // Le cercle en dégradé et la grille de points de la charte.
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) s.cercle(L - 250 + i * 13, 36 + j * 13, 1.2, { fond: '#c8cacd' });
+    s.cercle(L - 34, 22, 118, { degrade: c.cercle });
+    s.logo(M, 28, 88);
+    s.texte(plan.titre, M, 110, { taille: 15, couleur: TEXTE });
+    s.texte(mois.nom, M - 2, 155, { taille: 48, graisse: 700, couleur: TITRE });
+    s.texte(mois.annee, M - 2 + largeurTexte(`${mois.nom} `, 48, 700), 155, { taille: 48, graisse: 300, couleur: TITRE });
     bas.push((total) => {
       s.aller(n - 1);
       s.rect(M, H - 42, L - 2 * M, 0.6, { fond: FILET });
@@ -77,26 +81,27 @@ const mettreEnPage = (s, plan) => {
   const haut = (BAS - HAUT - 4 * ECART) / 5;
   const roles = plan.roles.filter((r) => r.id !== 'lead');
   const lead = plan.roles.find((r) => r.id === 'lead');
-  const TETE = 36;
-  const pas = (haut - TETE - 13) / roles.length;
+  const TETE = 33;
+  const pas = (haut - TETE - 11) / roles.length;
   const fiche = (date, x, y) => {
     const j = jour(date);
-    const c = COULEURS[j === 'Lundi' ? 'bleu' : plan.dimanche];
+    const plein = j !== 'Lundi';
+    const encre = plein ? '#ffffff' : c.uni;
     s.rect(x, y, largeur, haut, { fond: FILET, rayon: 10 });
     s.rect(x + 0.8, y + 0.8, largeur - 1.6, haut - 1.6, { fond: '#ffffff', rayon: 9.2 });
-    s.rect(x + 5, y + 5, largeur - 10, TETE, { fond: c.fond, rayon: 6 });
+    s.rect(x + 5, y + 5, largeur - 10, TETE, { fond: plein ? c.uni : c.clair, rayon: 6 });
     const n = String(morceaux(date).numero);
-    s.texte(n, x + 14, y + 31, { taille: 23, graisse: 700, couleur: c.uni });
-    s.texte(j, x + 20 + largeurTexte(n, 23, 700), y + 30, { taille: 12.5, graisse: 700, couleur: c.uni });
+    s.texte(n, x + 14, y + 29.5, { taille: 23, graisse: 700, couleur: encre });
+    s.texte(j, x + 20 + largeurTexte(n, 23, 700), y + 28.5, { taille: 12.5, graisse: 700, couleur: encre });
     if (lead) {
       const nom = D.nomPour('lead', date, 'lead');
       const { taille, texte } = ajuster(nom || 'À définir', 108, 13.5);
-      s.texte('Lead', x + largeur - 14, y + 17, { taille: 9, couleur: TEXTE, aligne: 'd' });
-      s.texte(texte, x + largeur - 14, y + 33, { taille, graisse: nom ? 700 : 400, couleur: nom ? TITRE : TEXTE, aligne: 'd' });
+      s.texte('Lead', x + largeur - 14, y + 16, { taille: 9, couleur: encre, aligne: 'd' });
+      s.texte(texte, x + largeur - 14, y + 31, { taille, graisse: nom ? 700 : 400, couleur: plein ? '#ffffff' : TITRE, aligne: 'd' });
     }
     roles.forEach((r, i) => {
-      const milieu = y + TETE + 8 + (i + 0.5) * pas;
-      s.dessin(r.id, x + 11, milieu - 8.5, 17);
+      const milieu = y + TETE + 7 + (i + 0.5) * pas;
+      s.dessin(r.id, x + 11, milieu - 8, 16);
       s.texte(r.nom, x + 34, milieu + 3.6, { taille: 10, couleur: TEXTE });
       const nom = D.nomPour(r.groupe, date, r.id);
       if (!nom) return s.texte('À définir', x + 112, milieu + 3.6, { taille: 10.5, couleur: GRIS });
