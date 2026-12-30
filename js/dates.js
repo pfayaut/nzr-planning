@@ -41,23 +41,11 @@ export const moisLong = (m) => {
   return `${MOIS[n - 1]} ${a}`;
 };
 
-/** Les jours de programmation à venir, aujourd'hui compris : 0 = dimanche, 1 = lundi. */
-export const prochainsJours = (jours, semaines) => {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  const dates = [];
-  while (dates.length < jours.length * semaines) {
-    if (jours.includes(d.getDay())) dates.push(cle(d));
-    d.setDate(d.getDate() + 1);
-  }
-  return dates;
-};
-/** Les mêmes jours sur tout un mois (« 2027-01 »), sans ceux qui sont passés. */
-export const joursDuMois = (jours, mois) => {
+/** Toutes les dates d'un mois (« 2027-01 »). */
+export const joursDuMois = (mois) => {
   const [a, m] = mois.split('-').map(Number);
-  const dates = [];
-  for (const d = new Date(a, m - 1, 1, 12); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
-    if (jours.includes(d.getDay()) && cle(d) >= aujourdhui()) dates.push(cle(d));
-  }
-  return dates;
+  return Array.from({ length: new Date(a, m, 0).getDate() }, (_, i) => `${mois}-${deux(i + 1)}`);
 };
+/** Rang dans la semaine, lundi en premier : 0 = lundi, 6 = dimanche. */
+export const rang = (c) => (lire(c).getDay() + 6) % 7;
+export const NOMS_JOURS = [...JOURS.slice(1), JOURS[0]];

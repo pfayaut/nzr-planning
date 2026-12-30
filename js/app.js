@@ -2,7 +2,7 @@ import * as D from './donnees.js';
 import * as F from './feuille.js';
 import { icone } from './icones.js';
 import { dessinRole, dessinCalendrier, dessinInstruments } from './dessins.js';
-import { longue, majuscule, moisLong, morceaux, estDate, aujourdhui } from './dates.js';
+import { longue, majuscule, moisLong, morceaux, aujourdhui, joursDuMois, rang, NOMS_JOURS } from './dates.js';
 import { PLANNINGS, preparerPlanning, datesAEnvoyer, dessinerApercu, creerPdf } from './planning.js';
 import { proposer, habitudes } from './proposition.js';
 import { surveillerMisesAJour, installation } from './installation.js';
@@ -14,7 +14,7 @@ const $$ = (s, dans = document) => [...dans.querySelectorAll(s)];
 const t = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const vibrer = (ms) => navigator.vibrate?.(ms);
 
-const etat = { ecran: 'planning', groupe: 'lead', vue: '', ajout: '', envoi: 'musiciens', mois: '' };
+const etat = { ecran: 'planning', onglet: 'dates', groupe: 'lead', vue: '', envoi: 'musiciens', mois: '' };
 
 /* ---------- Messages ---------- */
 let minuterieMessage = 0;
@@ -72,24 +72,25 @@ const TEINTES = ['lead', 'musiciens', 'media'];
 const decor = (teinte) => `<div class="decor" data-teinte="${teinte}" aria-hidden="true"><i></i>${TEINTES.map((x) => `<span class="cercle-${x}"></span>`).join('')}</div>`;
 const LOGO_EGLISE = '<span class="logo arrive" role="img" aria-label="Église du Nazaréen de Rémire-Montjoly"></span>';
 
-const ONGLETS_GROUPE = { lead: 'Lead', musiciens: 'Musiciens', media: 'Média' };
+const ONGLETS_GROUPE = { dates: 'Dates', lead: 'Lead', musiciens: 'Musiciens', media: 'Média' };
 const moisVoisin = (mois, n) => {
   const [a, m] = mois.split('-').map(Number);
   const total = a * 12 + m - 1 + n;
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
-/** Premier mois où il reste une date : en fin de mois, c'est déjà le suivant. */
-const premierMois = () => {
-  const m = aujourdhui().slice(0, 7);
-  return D.datesDuMois(m).length ? m : moisVoisin(m, 1);
-};
-const datesVue = () => {
-  const dates = D.datesDuMois(etat.vue);
-  return etat.ajout.startsWith(etat.vue) && etat.ajout && !dates.includes(etat.ajout) ? [...dates, etat.ajout].sort() : dates;
+const moisActuel = () => aujourdhui().slice(0, 7);
+/** On ouvre sur le premier mois déjà préparé. Sinon ce mois-ci, ou le suivant s'il finit dans la semaine. */
+const moisDepart = () => {
+  const [d] = D.datesChoisies();
+  if (d) return d.slice(0, 7);
+  const m = moisActuel();
+  return joursDuMois(m).length - Number(aujourdhui().slice(8)) < 7 ? moisVoisin(m, 1) : m;
 };
 const estPrete = (groupe, d) => D.remplis(groupe, d) === D.rolesDe(groupe).length;
 /** Prochaine date du même mois qui n'a pas encore de lead. */
 const sansLead = (date) => D.datesDuMois(date.slice(0, 7)).find((d) => d > date && !D.nomPour('lead', d, 'lead'));
+
+const rubriqueDe = (g) => D.GROUPES[g]?.rubrique ?? 'bleu';
 
 const planning = () => `<main class="page planning">
     ${decor(etat.groupe)}
@@ -100,13 +101,13 @@ const planning = () => `<main class="page planning">
       <button data-action="mois-voisin" data-n="1" aria-label="Mois suivant">${icone('chevron-right')}</button>
     </header>
     ${
-      D.personnes().length
+      D.personnes().length || etat.onglet === 'dates'
         ? ''
         : `<div class="carte depart arrive" style="--i:1"><span class="feuille vivant">${dessinInstruments()}</span><div><h3>Pour commencer</h3><p>Ajoutez les personnes de votre équipe.</p></div>
            <button class="btn btn-principal btn-grand" data-action="premiere-personne">${icone('user-plus')} Ajouter une personne</button></div>`
     }
     <div class="groupes arrive" style="--i:1" role="group" aria-label="Quel groupe"><i class="curseur"></i>${Object.entries(ONGLETS_GROUPE)
-      .map(([g, nom]) => `<button data-action="changer-groupe" data-groupe="${g}" data-rubrique="${D.GROUPES[g].rubrique}">${nom}</button>`)
+      .map(([g, nom]) => `<button data-action="changer-groupe" data-groupe="${g}" data-rubrique="${rubriqueDe(g)}">${nom}</button>`)
       .join('')}</div>
     <section class="mois-corps arrive" style="--i:2"></section>
   </main>`;
@@ -125,20 +126,27 @@ const place = (groupe, d, r) => {
 const majPlanning = ({ sens = 0, touchee } = {}) => {
   const corps = $('.mois-corps', ecran);
   if (!corps) return;
-  const { groupe, vue } = etat;
+  const { groupe, vue, onglet } = etat;
   const roles = D.rolesDe(groupe);
-  const dates = datesVue();
+  const dates = D.datesDuMois(vue);
   const pretes = dates.filter((d) => estPrete(groupe, d)).length;
   const fini = pretes === dates.length;
   const [nomMois, annee] = moisLong(vue).split(' ');
   $('.tete-mois h1', ecran).innerHTML = `${majuscule(nomMois)} <span class="leger">${annee}</span>`;
-  $('[data-n="-1"]', ecran).disabled = vue <= premierMois();
-  $('[data-n="1"]', ecran).disabled = vue >= moisVoisin(premierMois(), 12);
-  $('.decor', ecran).dataset.teinte = groupe;
+  $('[data-n="-1"]', ecran).disabled = vue <= moisActuel();
+  $('[data-n="1"]', ecran).disabled = vue >= moisVoisin(moisActuel(), 12);
+  $('.decor', ecran).dataset.teinte = onglet === 'dates' ? 'musiciens' : groupe;
   const curseur = $('.curseur', ecran);
-  curseur.dataset.rubrique = D.GROUPES[groupe].rubrique;
-  curseur.style.transform = `translateX(${TEINTES.indexOf(groupe) * 100}%)`;
-  for (const b of $$('.groupes button', ecran)) b.setAttribute('aria-pressed', b.dataset.groupe === groupe);
+  curseur.dataset.rubrique = rubriqueDe(onglet);
+  curseur.style.transform = `translateX(${Object.keys(ONGLETS_GROUPE).indexOf(onglet) * 100}%)`;
+  for (const b of $$('.groupes button', ecran)) b.setAttribute('aria-pressed', b.dataset.groupe === onglet);
+  if (onglet === 'dates' || !dates.length) {
+    delete corps.dataset.part;
+    corps.dataset.rubrique = 'bleu';
+    corps.innerHTML = onglet === 'dates' ? vueDates(vue, dates) : vueSansDate(vue);
+    if (sens && !calme.matches) corps.animate([{ opacity: 0, transform: `translateX(${sens * 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    return;
+  }
 
   const musiciensApres = groupe === 'lead' && fini && dates.some((d) => !estPrete('musiciens', d));
   const bouton =
@@ -169,32 +177,63 @@ const majPlanning = ({ sens = 0, touchee } = {}) => {
           <div class="rang-corps">${groupe === 'musiciens' ? `<p class="rang-lead">${lead ? `Lead : <strong>${t(lead)}</strong>` : 'Lead à choisir'}</p>` : ''}<div class="places">${roles.map((r) => place(groupe, d, r)).join('')}</div></div></li>`;
       })
       .join('')}</ul>
-    <label class="btn btn-secondaire autre-date">${icone('calendar-plus')} Ajouter une autre date<input type="date" data-champ="autre-date" aria-label="Ajouter une autre date" min="${aujourdhui()}" /></label>`;
+    <button class="btn btn-secondaire autre-date" data-action="changer-groupe" data-groupe="dates">${icone('calendar-plus')} Modifier les dates</button>`;
   if (calme.matches) return;
   if (part !== partAvant) $('.jauge i', corps).animate([{ transform: `scaleX(${partAvant})` }, { transform: `scaleX(${part})` }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   if (sens) $('.rangs', corps).animate([{ opacity: 0, transform: `translateX(${sens * 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   if (touchee)
     $(`.place[data-date="${touchee[0]}"][data-role="${touchee[1]}"]`, corps)?.animate([{ transform: 'scale(0.9)' }, { transform: 'scale(1.05)', offset: 0.55 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
 };
-const changerGroupe = (groupe) => {
-  if (groupe === etat.groupe) return;
-  const ordre = Object.keys(D.GROUPES);
-  const sens = ordre.indexOf(groupe) > ordre.indexOf(etat.groupe) ? 1 : -1;
-  etat.groupe = groupe;
-  history.replaceState(history.state, '', `#${groupe}`);
+const changerGroupe = (onglet) => {
+  if (onglet === etat.onglet) return;
+  const ordre = Object.keys(ONGLETS_GROUPE);
+  const sens = ordre.indexOf(onglet) > ordre.indexOf(etat.onglet) ? 1 : -1;
+  etat.onglet = onglet;
+  if (D.GROUPES[onglet]) etat.groupe = onglet;
+  history.replaceState(history.state, '', `#${onglet}`);
   majPlanning({ sens });
+  if (scrollY > 120) scrollTo(0, 0);
 };
 const changerMois = (mois) => {
   const sens = mois > etat.vue ? 1 : -1;
   etat.vue = mois;
   majPlanning({ sens });
 };
-const ajouterDate = (date) => {
-  etat.vue = date.slice(0, 7);
-  etat.ajout = date;
+/* ---------- Première étape : les dates ---------- */
+const vueDates = (mois, choisies) => {
+  const jours = joursDuMois(mois);
+  const auj = aujourdhui();
+  return `<div class="etape-dates">
+    <div><h2>Quelles <strong>dates&nbsp;?</strong></h2><p class="secondaire">Touchez les dates à programmer. Touchez un jour, comme «&nbsp;dim&nbsp;», pour prendre tous ceux du mois.</p></div>
+    <div class="calendrier" role="group" aria-label="${majuscule(moisLong(mois))}">
+      ${NOMS_JOURS.map((nom, i) => {
+        const libres = jours.filter((d) => rang(d) === i && d >= auj);
+        return `<button class="cal-jour" data-action="dates-jour" data-rang="${i}" aria-pressed="${libres.length > 0 && libres.every((d) => choisies.includes(d))}" aria-label="Tous les ${nom}s du mois" ${libres.length ? '' : 'disabled'}>${nom.slice(0, 3)}</button>`;
+      }).join('')}
+      ${jours
+        .map((d, i) => {
+          const n = D.placees(d);
+          return `<button class="cal-date" ${i ? '' : `style="grid-column-start:${rang(d) + 1}"`} data-action="date-basculer" data-date="${d}" aria-pressed="${choisies.includes(d)}" ${d < auj ? 'disabled' : ''} aria-label="${longue(d)}${n ? `, ${n} personne${n > 1 ? 's' : ''}` : ''}">${i + 1}${n ? '<i></i>' : ''}</button>`;
+        })
+        .join('')}
+    </div>
+    ${choisies.some(D.placees) ? '<p class="legende"><i></i> Des personnes sont déjà choisies ce jour-là.</p>' : ''}
+    <div class="suite-dates"><p class="compte-dates" aria-live="polite">${choisies.length ? `<strong>${choisies.length} date${choisies.length > 1 ? 's' : ''}</strong> choisie${choisies.length > 1 ? 's' : ''}` : 'Aucune date choisie pour l’instant'}</p>
+    <button class="btn btn-principal btn-grand large" data-action="dates-suite" ${choisies.length ? '' : 'disabled'}>Choisir les personnes ${icone('arrow-right')}</button></div>
+  </div>`;
+};
+const vueSansDate = (mois) => `<div class="page-vide"><span class="feuille">${dessinCalendrier()}</span><h3>Aucune date en ${nomDuMois(mois)}</h3><p>Choisissez d’abord les dates à programmer. Vous choisirez les personnes ensuite.</p>
+    <button class="btn btn-principal btn-grand large" data-action="changer-groupe" data-groupe="dates">${icone('calendar-plus')} Choisir les dates</button></div>`;
+const basculerDates = (dates, oui) => {
+  const touchees = dates.filter((d) => D.datesDuMois(etat.vue).includes(d) !== oui);
+  const perdues = oui ? 0 : touchees.reduce((n, d) => n + D.placees(d), 0);
+  const avant = D.copie();
+  D.choisirDates(touchees, oui);
+  vibrer(8);
+  const { action, date, rang: r } = document.activeElement?.dataset ?? {};
   majPlanning();
-  const vide = D.premierVide(etat.groupe, date);
-  if (vide) ouvrirChoix(vide.id, date);
+  if (action) $(`[data-action="${action}"]${date ? `[data-date="${date}"]` : `[data-rang="${r}"]`}`, ecran)?.focus({ preventScroll: true });
+  if (perdues) dire(`${touchees.length === 1 ? `${majuscule(longue(touchees[0]))} retiré` : `${touchees.length} dates retirées`}, avec ${perdues === 1 ? 'la personne choisie' : `les ${perdues} personnes choisies`}.`, 'ok', avant);
 };
 
 /* ---------- Choisir une personne ---------- */
@@ -255,7 +294,7 @@ const ouvrirChoix = (rid, date, suite = false) => {
   const f = flux;
   F.ouvrir(vueChoix(), { rubrique: D.GROUPES[groupe].rubrique, enFermant: () => finirChoix(f) });
 };
-const moisComplet = (groupe) => D.datesDuMois(etat.vue).every((d) => estPrete(groupe, d));
+const moisComplet = (groupe) => D.datesDuMois(etat.vue).length > 0 && D.datesDuMois(etat.vue).every((d) => estPrete(groupe, d));
 const feter = () => {
   setTimeout(papiers, 160);
   vibrer([12, 60, 18]);
@@ -313,7 +352,7 @@ const vueSerie = () => {
       .map((x) => `<button data-action="serie-qui" data-id="${x.id}" aria-pressed="${x.id === id}">${t(x.nom)}<span>${D.tours(x.id, etat.vue)}</span></button>`)
       .join('')}</div>
     ${p ? '' : '<p class="vide-court">Personne n’est encore dans la liste pour ce rôle.</p>'}
-    <div class="cases serie">${datesVue()
+    <div class="cases serie">${D.datesDuMois(etat.vue)
       .map((d) => {
         const m = morceaux(d);
         const nom = D.nomPour(groupe, d, rid);
@@ -327,7 +366,7 @@ const vueSerie = () => {
 };
 const ouvrirSerie = (rid) => {
   const { groupe } = D.role(rid);
-  flux = { groupe, date: datesVue()[0], role: rid, suite: false, avant: D.copie(), note: '', complet: moisComplet(groupe), id: D.personnesPour(rid)[0]?.id };
+  flux = { groupe, date: D.datesDuMois(etat.vue)[0], role: rid, suite: false, avant: D.copie(), note: '', complet: moisComplet(groupe), id: D.personnesPour(rid)[0]?.id };
   const f = flux;
   F.ouvrir(vueSerie(), { rubrique: D.GROUPES[groupe].rubrique, enFermant: () => finirChoix(f) });
 };
@@ -460,10 +499,10 @@ const vueAbsents = () => `<div class="vue">
   </div>`;
 const vueAbsences = () => {
   const { id, retour: r } = absence;
-  const dates = prop ? prop.toutes : [...new Set([...D.datesProposees(), ...D.absencesDe(id)])].sort();
+  const dates = prop ? prop.toutes : [...new Set([...D.datesChoisies(), ...D.absencesDe(id)])].sort();
   const parMois = Map.groupBy ? Map.groupBy(dates, (d) => d.slice(0, 7)) : dates.reduce((m, d) => m.set(d.slice(0, 7), [...(m.get(d.slice(0, 7)) ?? []), d]), new Map());
   return `<div class="vue">
-    ${teteFeuille(t(D.personne(id).nom), 'Touchez les dates où cette personne sera absente.')}
+    ${teteFeuille(t(D.personne(id).nom), dates.length ? 'Touchez les dates où cette personne sera absente.' : 'Choisissez d’abord vos dates dans Planning. Vous pourrez ensuite noter les absences.')}
     ${[...parMois].map(([m, l]) => `<div><h3 class="titre-bloc">${majuscule(nomDuMois(m))}</h3><div class="cases absences">${l.map((d) => caseDate(d, D.absent(id, d), 'absence-date')).join('')}</div></div>`).join('')}
     ${boutonRetour(r)}
   </div>`;
@@ -651,7 +690,10 @@ const lireAdresse = () => {
   const h = location.hash.slice(1);
   etat.ecran = h === 'parametres' || h === 'envoi' ? h : 'planning';
   if (D.GROUPES[h]) etat.groupe = h;
-  if (!etat.vue || etat.vue < premierMois()) etat.vue = premierMois();
+  if (!etat.vue || etat.vue < moisActuel()) etat.vue = moisDepart();
+  if (etat.ecran !== 'planning') return;
+  // Les dates d'abord ; une fois choisies, on ouvre sur les personnes.
+  etat.onglet = ONGLETS_GROUPE[h] ? h : D.datesDuMois(etat.vue).length ? etat.groupe : 'dates';
 };
 const peindre = () => {
   const { html, apres } = ECRANS[etat.ecran];
@@ -696,7 +738,7 @@ const aller = (adresse) => {
 };
 const retour = () => {
   if (history.state?.dessus) return history.back();
-  history.replaceState(null, '', `#${etat.groupe}`);
+  history.replaceState(null, '', `#${etat.onglet}`);
   afficher('retour');
 };
 addEventListener('popstate', () => {
@@ -706,7 +748,7 @@ addEventListener('popstate', () => {
 });
 
 const suiteLeads = () => {
-  const date = datesVue().find((d) => !D.nomPour('lead', d, 'lead'));
+  const date = D.datesDuMois(etat.vue).find((d) => !D.nomPour('lead', d, 'lead'));
   if (date) ouvrirChoix('lead', date, true);
 };
 
@@ -723,6 +765,13 @@ const ACTIONS = {
     dire('C’est annulé.');
   },
   'changer-groupe': (b) => changerGroupe(b.dataset.groupe),
+  'date-basculer': (b) => basculerDates([b.dataset.date], b.getAttribute('aria-pressed') !== 'true'),
+  'dates-jour': (b) =>
+    basculerDates(
+      joursDuMois(etat.vue).filter((d) => rang(d) === Number(b.dataset.rang) && d >= aujourdhui()),
+      b.getAttribute('aria-pressed') !== 'true',
+    ),
+  'dates-suite': () => changerGroupe('lead'),
   'mois-voisin': (b) => changerMois(moisVoisin(etat.vue, Number(b.dataset.n))),
   'ouvrir-place': (b) => ouvrirChoix(b.dataset.role, b.dataset.date),
   'ouvrir-colonne': (b) => ouvrirSerie(b.dataset.role),
@@ -932,19 +981,6 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.dataset.champ === 'remplacer') prop.remplacer = e.target.checked;
-  if (e.target.dataset.champ !== 'autre-date' || !estDate(e.target.value)) return;
-  if (e.target.value < aujourdhui()) dire('Cette date est passée. Choisissez une date à venir.', 'erreur');
-  else ajouterDate(e.target.value);
-  e.target.value = '';
-});
-// Sur ordinateur, un clic n'importe où sur « Autre date » ouvre le calendrier.
-document.addEventListener('click', (e) => {
-  if (e.target.dataset?.champ !== 'autre-date') return;
-  try {
-    e.target.showPicker();
-  } catch {
-    /* Le calendrier du téléphone s'ouvre de lui-même. */
-  }
 });
 
 /* ---------- Équipe reçue par un lien ---------- */

@@ -93,10 +93,10 @@ body { padding-bottom: var(--nav); }
 .tete-mois button:disabled { color: var(--filet-2); cursor: default; }
 .tete-mois svg { width: 22px; height: 22px; }
 
-.groupes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 10px; padding: 3px; border: 1px solid var(--filet); border-radius: 999px; background: var(--carte); }
-.groupes button { position: relative; min-height: 44px; padding: 0 4px; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: 16px; font-weight: 700; transition: color 200ms ease; }
+.groupes { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 10px; padding: 3px; border: 1px solid var(--filet); border-radius: 999px; background: var(--carte); }
+.groupes button { position: relative; min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: clamp(14px, 4.2vw, 16px); font-weight: 700; transition: color 200ms ease; }
 .groupes [aria-pressed='true'] { color: var(--accent-texte); }
-.curseur { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / 3); border-radius: 999px; background: var(--accent); transition: transform 320ms var(--courbe), background-color 320ms ease; }
+.curseur { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / 4); border-radius: 999px; background: var(--accent); transition: transform 320ms var(--courbe), background-color 320ms ease; }
 
 .colonnes, .places { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
 .colonnes { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: calc(4px + env(safe-area-inset-top)) 23px 6px 69px; background: var(--fond); }
@@ -131,10 +131,27 @@ body { padding-bottom: var(--nav); }
 .depart p { margin-top: 4px; }
 .depart .btn { grid-column: 1 / -1; padding: 0 14px; }
 
-.autre-date { position: relative; flex: none; padding: 0 13px; }
-.autre-date input { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; cursor: pointer; }
-.autre-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.autre-date:has(:focus-visible) { outline: 2px solid var(--accent-contour); outline-offset: 2px; }
+/* ---------- Choisir les dates ---------- */
+.etape-dates { display: grid; gap: 12px; padding-top: 6px; }
+.etape-dates h2 { font-size: 24px; font-weight: 300; }
+.etape-dates .secondaire { margin-top: 5px; font-size: 15px; line-height: 1.35; }
+.calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 0 -6px; padding: 5px; border: 1px solid var(--filet); border-radius: 17px; background: var(--carte); }
+.calendrier button { position: relative; min-width: 0; height: 46px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--titre); font-size: 17px; font-weight: 700; transition: background-color 150ms ease, color 150ms ease, transform 140ms var(--courbe); }
+.calendrier button:active { transform: scale(0.92); }
+.calendrier .cal-jour { height: 44px; background: var(--accent-fond); color: var(--accent); font-size: 14px; }
+.calendrier .cal-jour[aria-pressed='true'] { background: var(--accent-fond-2); }
+.calendrier .cal-date[aria-pressed='true'] { background: var(--accent); color: var(--accent-texte); }
+.calendrier button:disabled { color: var(--filet-2); cursor: default; }
+.calendrier .cal-jour:disabled { background: none; }
+.cal-date i, .legende i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cal-date i { position: absolute; left: calc(50% - 3px); bottom: 5px; }
+.legende { color: var(--secondaire); font-size: 14px; }
+.legende i { margin: 0 5px 2px 2px; background: var(--accent); }
+/* Toujours visible, même quand le calendrier dépasse de l'écran. */
+.suite-dates { position: sticky; bottom: var(--nav); z-index: 2; display: grid; gap: 6px; margin: 0 -16px; padding: 8px 16px 12px; background: var(--fond); }
+.compte-dates { color: var(--secondaire); }
+.compte-dates strong { color: var(--titre); }
+.mois-corps .page-vide .feuille { width: 130px; height: 130px; }
 
 /* Action principale, à portée du pouce. */
 .barre {

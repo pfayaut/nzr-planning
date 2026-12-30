@@ -1,5 +1,5 @@
 // Tout reste dans le téléphone : personnes et programmations.
-import { aujourdhui, estDate, joursDuMois, prochainsJours } from './dates.js';
+import { aujourdhui, estDate } from './dates.js';
 
 export const GROUPES = {
   lead: { nom: 'Lead', rubrique: 'turquoise' },
@@ -21,7 +21,7 @@ export const rolesDe = (groupe) => ROLES.filter((r) => r.groupe === groupe);
 export const role = (id) => ROLES.find((r) => r.id === id);
 
 const CLE = 'nzr-planning';
-const vide = () => ({ version: 1, personnes: [], programmes: { lead: {}, musiciens: {}, media: {} } });
+const vide = () => ({ version: 1, personnes: [], dates: [], programmes: { lead: {}, musiciens: {}, media: {} } });
 
 const charger = () => {
   const d = vide();
@@ -34,6 +34,8 @@ const charger = () => {
     for (const g of Object.keys(GROUPES)) {
       for (const [date, a] of Object.entries(lu.programmes?.[g] ?? {})) if (estDate(date) && a) d.programmes[g][date] = a;
     }
+    // Une date déjà programmée fait toujours partie des dates choisies.
+    d.dates = [...new Set([...(lu.dates ?? []).filter(estDate), ...Object.values(d.programmes).flatMap(Object.keys)])];
   } catch {
     /* Contenu illisible : on repart d'une page vide. */
   }
@@ -118,6 +120,7 @@ export const affecter = (groupe, date, r, id) => {
   const ancien = id && dejaPris(id, date, r);
   if (ancien) affecter(ancien.groupe, date, ancien.id, null);
   const a = { ...affectations(groupe, date) };
+  if (id && !donnees.dates.includes(date)) donnees.dates.push(date);
   if (id) a[r] = id;
   else delete a[r];
   if (Object.keys(a).length) donnees.programmes[groupe][date] = a;
@@ -132,15 +135,19 @@ export const datesProgrammees = (groupe) =>
   Object.keys(donnees.programmes[groupe])
     .filter((d) => d >= aujourdhui() && remplis(groupe, d))
     .sort();
-/** Les dimanches et lundis à venir, plus les autres dates déjà programmées dans un groupe ou un autre. */
-export const datesProposees = (choisie) => {
-  const dates = new Set([...prochainsJours([0, 1], 9), ...Object.keys(GROUPES).flatMap(datesProgrammees)]);
-  if (choisie) dates.add(choisie);
-  return [...dates].sort();
-};
 
-export const datesDuMois = (mois) =>
-  [...new Set([...joursDuMois([0, 1], mois), ...Object.keys(GROUPES).flatMap(datesProgrammees).filter((d) => d.startsWith(mois))])].sort();
+/* Dates choisies : la première étape. */
+export const datesChoisies = () => donnees.dates.filter((d) => d >= aujourdhui()).sort();
+export const datesDuMois = (mois) => datesChoisies().filter((d) => d.startsWith(mois));
+/** Personnes déjà placées à une date, tous groupes confondus. */
+export const placees = (date) => Object.keys(GROUPES).reduce((n, g) => n + remplis(g, date), 0);
+/** Ajoute ou retire des dates. Retirer une date enlève aussi les personnes placées ce jour-là. */
+export const choisirDates = (dates, oui) => {
+  donnees.dates = donnees.dates.filter((d) => !dates.includes(d));
+  if (oui) donnees.dates.push(...dates);
+  else for (const g of Object.keys(GROUPES)) for (const d of dates) delete donnees.programmes[g][d];
+  enregistrer();
+};
 /** Enregistre une proposition acceptée. */
 export const garderProposition = (groupe, plan) => {
   for (const [date, a] of Object.entries(plan)) {
@@ -151,9 +158,10 @@ export const garderProposition = (groupe, plan) => {
 };
 
 /* Annuler : on garde une copie des programmes et des absences, puis on la remet. */
-export const copie = () => JSON.stringify({ programmes: donnees.programmes, absences: Object.fromEntries(donnees.personnes.map((p) => [p.id, p.absences])) });
+export const copie = () => JSON.stringify({ dates: donnees.dates, programmes: donnees.programmes, absences: Object.fromEntries(donnees.personnes.map((p) => [p.id, p.absences])) });
 export const remettre = (c) => {
-  const { programmes, absences } = JSON.parse(c);
+  const { dates, programmes, absences } = JSON.parse(c);
+  donnees.dates = dates;
   donnees.programmes = programmes;
   for (const p of donnees.personnes) p.absences = absences[p.id] ?? p.absences;
   enregistrer();

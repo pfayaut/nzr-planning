@@ -1,6 +1,6 @@
 // Mise en page du planning (A4), dessinée deux fois à l'identique : à l'écran et dans le PDF.
 import * as D from './donnees.js';
-import { aujourdhui, longue, majuscule, moisLong, morceaux, sansJour } from './dates.js';
+import { aujourdhui, longue, majuscule, moisLong, morceaux, rang, sansJour } from './dates.js';
 import { dessinRole } from './dessins.js';
 import { LOGO } from './logo.js';
 import { Pdf, chargerPolices, largeurTexte } from './pdf.js';
@@ -12,7 +12,7 @@ const TITRE = '#2b2a2d';
 const TEXTE = '#414042';
 const GRIS = '#66676a';
 const FILET = '#dedfe0';
-/* Une seule teinte par équipe : dimanche plein, lundi clair. */
+/* Une seule teinte par équipe : dimanche plein, autres jours en clair. */
 const COULEURS = {
   violet: { uni: '#57446c', clair: '#e6deee', cercle: ['#836aa3', '#54a0ba'] },
   orange: { uni: '#a94a05', clair: '#f8dcc0', cercle: ['#bf5709', '#f5a742'] },
@@ -75,7 +75,7 @@ const mettreEnPage = (s, plan) => {
   };
   const jour = (date) => majuscule(longue(date).split(' ')[0]);
 
-  /* Une fiche par date. Cinq rangées par page : un mois entier de dimanches et de lundis. */
+  /* Une fiche par date. Cinq rangées par page : dix dates. */
   const ECART = 10;
   const largeur = (L - 2 * M - ECART) / 2;
   const haut = (BAS - HAUT - 4 * ECART) / 5;
@@ -85,7 +85,7 @@ const mettreEnPage = (s, plan) => {
   const pas = (haut - TETE - 11) / roles.length;
   const fiche = (date, x, y) => {
     const j = jour(date);
-    const plein = j !== 'Lundi';
+    const plein = j === 'Dimanche';
     const encre = plein ? '#ffffff' : c.uni;
     s.rect(x, y, largeur, haut, { fond: FILET, rayon: 10 });
     s.rect(x + 0.8, y + 0.8, largeur - 1.6, haut - 1.6, { fond: '#ffffff', rayon: 9.2 });
@@ -112,12 +112,13 @@ const mettreEnPage = (s, plan) => {
 
   plan.mois.forEach((mois) => {
     let y = nouvellePage(mois);
-    // Dimanche à gauche, lundi à droite : chaque rangée est un week-end.
-    const jours = new Set(mois.dates.map(jour));
-    const parPaire = jours.size === 2 && jours.has('Dimanche') && jours.has('Lundi');
+    // Deux jours de la semaine : chacun sa colonne, dans l'ordre où ils se suivent (dimanche puis lundi).
+    const jours = [...new Set(mois.dates.map(rang))];
+    const parPaire = jours.length === 2;
+    const gauche = parPaire && (jours[1] - jours[0] + 7) % 7 <= 3 ? jours[0] : jours[1];
     let place = 0;
     for (const date of mois.dates) {
-      if (parPaire && place % 2 !== (jour(date) === 'Lundi' ? 1 : 0)) place += 1;
+      if (parPaire && place % 2 !== (rang(date) === gauche ? 0 : 1)) place += 1;
       if (place >= 10) {
         y = nouvellePage(mois);
         place -= 10;
